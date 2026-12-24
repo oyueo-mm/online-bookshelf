@@ -19,15 +19,19 @@ function read(): Shelf {
   return (current ??= SAMPLE_SHELF);
 }
 
-export function saveShelf(next: Shelf) {
-  if (next === current) return;
+/** 화면에는 바로 반영하고, 브라우저에 저장까지 됐는지를 돌려준다. */
+export function saveShelf(next: Shelf): boolean {
+  if (next === current) return true;
+  let kept = true;
   current = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
     // 저장은 못 해도 지금 화면에서는 계속 쓸 수 있다
+    kept = false;
   }
   listeners.forEach((f) => f());
+  return kept;
 }
 
 export const changeShelf = (change: (shelf: Shelf) => Shelf) => saveShelf(change(read()));
