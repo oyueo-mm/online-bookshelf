@@ -190,6 +190,9 @@ export function Bookshelf() {
   const thisYear = readThisYear(shelf);
   const summary = [`${count.owned}권`, thisYear > 0 ? `올해 ${thisYear}권 읽음` : count.read > 0 && `${count.read}권 읽음`].filter(Boolean).join(" · ");
   const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
+  const onlySamples = samples.length > 0 && samples.length === Object.keys(saved.books).length;
+  const clearSamples = () =>
+    apply("예시 책을 모두 뺐어요", removeSample(saved, SAMPLE_SHELF, crypto.randomUUID()), samples);
   // 고르는 사이에 다른 탭에서 사라진 책은 뺀다
   const chosen = [...(picked ?? [])].filter((id) => saved.books[id]);
   const toggle = (ids: string[], on: boolean) => {
@@ -229,8 +232,25 @@ export function Bookshelf() {
           </div>
         )}
       </header>
-      {count.owned + count.wish > 0 && (
+      {/* 한눈에 보이는 몇 권일 때는 찾을 일이 없다. 찾던 중이면 줄어도 남겨 둔다 */}
+      {(count.owned + count.wish >= 6 || found !== null) && (
         <FindBar shelf={saved} view={view} query={query} found={found?.size ?? null} onView={setView} onQuery={setQuery} />
+      )}
+
+      {onlySamples && !picked && (
+        <div className="welcome">
+          <p>둘러보기용 예시 책이에요.</p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              clearSamples();
+              setAdding(true);
+            }}
+          >
+            내 책으로 시작
+          </button>
+        </div>
       )}
 
       <div
@@ -319,11 +339,11 @@ export function Bookshelf() {
           책을 꾹 눌러 끌면 자리를 옮길 수 있어요.
           {samples.length > 0 && " 처음부터 꽂혀 있던 책은 예시이고 쪽수, 한마디, 상태는 임의로 넣었어요."}
         </p>
-        {samples.length > 0 && !picked && (
+        {samples.length > 0 && !onlySamples && !picked && (
           <button
             type="button"
             className="quiet"
-            onClick={() => apply("예시 책을 모두 뺐어요", removeSample(saved, SAMPLE_SHELF, crypto.randomUUID()), samples)}
+            onClick={clearSamples}
           >
             예시 책 모두 빼기
           </button>

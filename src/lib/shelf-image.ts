@@ -161,7 +161,14 @@ async function drawSection(pen: Pen, section: Element) {
   const { ctx, box, color } = pen;
   const row = section.querySelector(".row")!;
   const name = section.querySelector(".name");
-  if (name) letters(pen, name);
+  if (name) {
+    // 칸 이름은 스크롤을 따라다니므로 원래 자리로 돌려놓고 그린다
+    const moved = section.querySelector(".section-head")!.getBoundingClientRect().top - section.getBoundingClientRect().top;
+    ctx.save();
+    ctx.translate(0, -moved);
+    letters(pen, name);
+    ctx.restore();
+  }
 
   const at = box(row);
   const board = parseFloat(getComputedStyle(row.closest(".bookcase")!).borderLeftWidth);
