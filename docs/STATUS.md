@@ -12,6 +12,7 @@
 - **책 정보 켜기**: ① 서버(Vercel)에 `KAKAO_REST_API_KEY`나 `NL_API_KEY`를 넣고 배포한다 ② GitHub 저장소 변수 `BOOK_API_URL`에 그 서버 주소를 넣고 Pages를 다시 배포하면 지금 주소에서도 실제 책이 찾아진다. 책장은 옮기지 않아도 된다. 로컬에서는 `.env.local`에 키를 넣고 `npm run books:check`로 확인한다. 두 연결 모두 문서와 가짜 응답으로만 확인했다
 - **담기와 상태**: 규칙은 `src/lib/collect.ts`(같은 책은 두 번 꽂지 않고, 찜한 책을 소장으로 담으면 소장으로 바뀐다), 연속 스캔은 `src/lib/scan.ts`(두 번 같게 읽혀야 담는다)와 `src/lib/barcode-reader.ts`(ZBar). 카메라는 https나 localhost에서만 켜진다
 - **미리보기**: `npm run preview:html`이 화면을 `preview/index.html` 하나로 묶는다
+- **리드미 그림**: `npm run readme:images`가 예시 책과 실제 화면으로 `docs/readme/`를 다시 만든다. 화면 모습이 바뀌면 돌린다(Playwright 필요, `scripts/readme/build.mjs` 첫머리 참고)
 - **배포**: https://oyueo-mm.github.io/online-bookshelf/ (GitHub Pages, 무료). `main`에 올리면 `.github/workflows/pages.yml`이 `npm run build:site`로 만들어 올린다. 서버가 없어 `BOOK_API_URL`을 넣기 전까지 책 검색은 예시 자료뿐이다. 주소가 바뀌면 브라우저에 저장된 책장과 사진은 따라가지 않으니 옮기기 전에 백업 파일을 내려받고 새 주소에서 불러온다
 - **없는 것**: 공유, 계정과 DB, Vercel 연결(GitHub 앱 연결 승인 필요)
 - **다음**: 휴대폰 카메라로 실제 책 스캔 확인, 책 정보 키 연결, 그다음 공유
