@@ -376,9 +376,9 @@ export function Bookshelf() {
       {adding && <AddBooks shelf={saved} onClose={() => setAdding(false)} />}
       {open && (
         <BookDialog
-          key={open}
           shelf={saved}
           bookId={open}
+          onOpen={setOpen}
           onClose={() => setOpen(null)}
           onRemove={() => {
             setOpen(null);

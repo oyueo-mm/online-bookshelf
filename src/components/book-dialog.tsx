@@ -2,28 +2,29 @@
 
 import { useEffect, useRef } from "react";
 import { setStatus } from "@/lib/collect";
-import { lookOf } from "@/lib/look";
 import { usePhotos } from "@/lib/photos";
 import { moveBook, NOTE_MAX, updateBook, type Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
 import { BookPhotos } from "./book-photos";
-import { Cover } from "./cover";
+import { BookStand } from "./book-stand";
 import { StatusChoice } from "./status-choice";
 
-type Props = { shelf: Shelf; bookId: string; onClose: () => void; onRemove: () => void };
+type Props = { shelf: Shelf; bookId: string; onOpen: (bookId: string) => void; onClose: () => void; onRemove: () => void };
 
-export function BookDialog({ shelf, bookId, onClose, onRemove }: Props) {
+export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog?.open) dialog?.showModal();
   }, []);
 
-  const photo = usePhotos().get(bookId)?.cover;
+  const photos = usePhotos().get(bookId);
   const book = shelf.books[bookId];
   const section = shelf.sections.find((s) => s.bookIds.includes(bookId));
   if (!book || !section) return null;
   const at = section.bookIds.indexOf(bookId);
+  const all = shelf.sections.flatMap((s) => s.bookIds);
+  const near = (by: -1 | 1) => all[all.indexOf(bookId) + by];
   const moveTo = (sectionId: string, index: number) =>
     changeShelf((s) => moveBook(s, bookId, sectionId, index));
 
@@ -42,9 +43,19 @@ export function BookDialog({ shelf, bookId, onClose, onRemove }: Props) {
           </svg>
         </button>
         <div className="book-cover">
-          <Cover book={book} look={lookOf(book)} photo={photo} />
+          <button type="button" className="turn-page" aria-label="앞 책 보기" disabled={!near(-1)} onClick={() => onOpen(near(-1))}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <BookStand key={bookId} book={book} photos={photos} />
+          <button type="button" className="turn-page" aria-label="다음 책 보기" disabled={!near(1)} onClick={() => onOpen(near(1))}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
         </div>
-        <div className="book-info">
+        <div className="book-info" key={bookId}>
           <h2 id="book-title">{book.title}</h2>
           <p className="book-meta">
             {book.author}

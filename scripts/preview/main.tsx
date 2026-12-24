@@ -6,6 +6,7 @@ import "@/components/photos.css";
 import "@/components/collect.css";
 import "@/components/room.css";
 import "@/components/find.css";
+import "@/components/book-stand.css";
 import "@/components/backup.css";
 
 createRoot(document.getElementById("root")!).render(<Bookshelf />);
