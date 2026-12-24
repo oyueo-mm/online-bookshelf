@@ -93,6 +93,13 @@ const ART: Record<PropKind, { w: number; h: number; art: ReactNode }> = {
   },
 };
 
+/** 그림에 옮겨 그릴 소품. 화면에는 보이지 않는다. */
+export const PropArt = ({ kind }: { kind: PropKind }) => (
+  <svg className="prop-art" viewBox={`0 0 ${ART[kind].w} ${ART[kind].h}`} aria-hidden="true">
+    {ART[kind].art}
+  </svg>
+);
+
 /** 칸의 마지막 단에 자리가 남을 때만 보이는 소품. 누르면 다른 것으로 바뀐다. */
 export function ShelfProp({ kind, room, sectionId }: { kind: PropKind; room: Room; sectionId: string }) {
   const ref = useRef<HTMLLIElement>(null);

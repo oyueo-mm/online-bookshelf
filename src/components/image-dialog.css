@@ -11,3 +11,12 @@
 .room .icon-chip { display: grid; place-items: center; width: 44px; padding: 0; }
 .icon-chip svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 700px) { .image-dialog { width: 560px; } }
+
+/* 읽은 책 쌓아 보기 */
+.year-poster { display: block; justify-self: center; width: min(100%, 60dvh * 0.8); aspect-ratio: 4 / 5; border-radius: 10px; background: var(--inside); }
+.prop-art { position: absolute; width: 0; height: 0; }
+.year-hint { color: var(--soft); font-size: 14px; word-break: keep-all; }
+.head-name p { display: flex; align-items: center; }
+.to-year { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; padding: 0 8px 0 12px; font-weight: 600; }
+.to-year svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.to-year:hover { color: var(--text); }

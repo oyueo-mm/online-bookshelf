@@ -30,6 +30,7 @@ import { ShelfProp } from "./shelf-prop";
 import { statusText } from "./status-choice";
 import { TidyMenu } from "./tidy-menu";
 import { useBookDrag } from "./use-book-drag";
+import { YearDialog } from "./year-dialog";
 
 function SectionName({ section }: { section: Section }) {
   const [editing, setEditing] = useState(false);
@@ -150,6 +151,7 @@ export function Bookshelf() {
   const [query, setQuery] = useState("");
   const found = findMine(saved, view, query);
   const [picturing, setPicturing] = useState(false);
+  const [piling, setPiling] = useState(false);
   const [styling, setStyling] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [adding, setAdding] = useState(false);
@@ -199,7 +201,8 @@ export function Bookshelf() {
   useArrive(root, adding);
   const count = tally(shelf);
   const thisYear = readThisYear(shelf);
-  const summary = [`${count.owned}권`, thisYear > 0 ? `올해 ${thisYear}권 읽음` : count.read > 0 && `${count.read}권 읽음`].filter(Boolean).join(" · ");
+  const readText = thisYear > 0 ? `올해 ${thisYear}권 읽음` : count.read > 0 ? `${count.read}권 읽음` : "";
+  const summary = [`${count.owned}권`, readText].filter(Boolean).join(" · ");
   const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
   const onlySamples = samples.length > 0 && samples.length === Object.keys(saved.books).length;
   const clearSamples = () =>
@@ -220,7 +223,15 @@ export function Bookshelf() {
         <div className="head-name">
           <h1>{room.name}</h1>
           <p>
-            {summary}
+            {count.owned}권
+            {readText && (
+              <button type="button" className="to-year" onClick={() => setPiling(true)}>
+                {readText}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9.5 6 6 6-6 6" />
+                </svg>
+              </button>
+            )}
           </p>
         </div>
         {!picked && (
@@ -417,6 +428,7 @@ export function Bookshelf() {
       </div>
 
       {picturing && <ImageDialog shelf={saved} title={room.name} subtitle={summary} onClose={() => setPicturing(false)} />}
+      {piling && <YearDialog shelf={saved} photos={photos} name={room.name} onClose={() => setPiling(false)} />}
       {styling && <RoomDialog room={room} onClose={() => setStyling(false)} />}
       {backingUp && (
         <BackupDialog
