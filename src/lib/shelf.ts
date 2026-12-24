@@ -1,0 +1,110 @@
+// 책장 데이터와 그 변경. 화면과 저장 방식에 기대지 않는 순수 함수만 둔다.
+
+export type Book = {
+  id: string;
+  title: string;
+  author: string;
+  /** 책 정보에 쪽수가 없을 수 있다 */
+  pages: number | null;
+  /** 대표 색(#rrggbb). 없으면 제목으로 정한다 */
+  color: string | null;
+  note: string;
+  faceOut: boolean;
+};
+
+export type Section = { id: string; name: string; bookIds: string[] };
+
+export type Shelf = { books: Record<string, Book>; sections: Section[] };
+
+export const NAME_MAX = 20;
+export const NOTE_MAX = 80;
+
+/** 책을 sectionId 칸의 index 자리에 놓는다. index는 그 책을 뺀 목록 기준이다. */
+export function moveBook(shelf: Shelf, bookId: string, sectionId: string, index: number): Shelf {
+  const from = shelf.sections.find((s) => s.bookIds.includes(bookId));
+  const to = shelf.sections.find((s) => s.id === sectionId);
+  if (!from || !to) return shelf;
+  const rest = to.bookIds.filter((id) => id !== bookId);
+  const at = Math.max(0, Math.min(index, rest.length));
+  if (from === to && from.bookIds.indexOf(bookId) === at) return shelf;
+  const next = [...rest.slice(0, at), bookId, ...rest.slice(at)];
+  return {
+    ...shelf,
+    sections: shelf.sections.map((s) => {
+      if (s === to) return { ...s, bookIds: next };
+      if (s === from) return { ...s, bookIds: s.bookIds.filter((id) => id !== bookId) };
+      return s;
+    }),
+  };
+}
+
+export function updateBook(
+  shelf: Shelf,
+  bookId: string,
+  patch: Partial<Pick<Book, "note" | "faceOut">>,
+): Shelf {
+  const book = shelf.books[bookId];
+  if (!book) return shelf;
+  return { ...shelf, books: { ...shelf.books, [bookId]: { ...book, ...patch } } };
+}
+
+/** 빈 이름은 무시하고 원래 이름을 지킨다. */
+export function renameSection(shelf: Shelf, sectionId: string, name: string): Shelf {
+  const clean = name.trim().slice(0, NAME_MAX);
+  if (!clean) return shelf;
+  return {
+    ...shelf,
+    sections: shelf.sections.map((s) => (s.id === sectionId ? { ...s, name: clean } : s)),
+  };
+}
+
+export function addSection(shelf: Shelf, id: string, name: string): Shelf {
+  return { ...shelf, sections: [...shelf.sections, { id, name, bookIds: [] }] };
+}
+
+/** 책이 있는 칸은 지우지 않는다. */
+export function removeEmptySection(shelf: Shelf, sectionId: string): Shelf {
+  return {
+    ...shelf,
+    sections: shelf.sections.filter((s) => s.id !== sectionId || s.bookIds.length > 0),
+  };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+function isBook(v: unknown): v is Book {
+  return (
+    isRecord(v) &&
+    typeof v.id === "string" &&
+    typeof v.title === "string" &&
+    typeof v.author === "string" &&
+    (v.pages === null || typeof v.pages === "number") &&
+    (v.color === null || (typeof v.color === "string" && /^#[0-9a-f]{6}$/i.test(v.color))) &&
+    typeof v.note === "string" &&
+    typeof v.faceOut === "boolean"
+  );
+}
+
+/** 저장된 글자를 책장으로 읽는다. 모양이 다르면 null. */
+export function parseShelf(text: string | null): Shelf | null {
+  if (!text) return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    if (!isRecord(v) || !isRecord(v.books) || !Array.isArray(v.sections)) return null;
+    const books = v.books;
+    if (!Object.values(books).every(isBook)) return null;
+    const seen = new Set<string>();
+    for (const s of v.sections as unknown[]) {
+      if (!isRecord(s) || typeof s.id !== "string" || typeof s.name !== "string") return null;
+      if (!Array.isArray(s.bookIds)) return null;
+      for (const id of s.bookIds as unknown[]) {
+        if (typeof id !== "string" || !Object.hasOwn(books, id) || seen.has(id)) return null;
+        seen.add(id);
+      }
+    }
+    return v as Shelf;
+  } catch {
+    return null;
+  }
+}
