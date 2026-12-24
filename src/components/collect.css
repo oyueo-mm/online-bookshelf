@@ -22,8 +22,9 @@
   color: var(--text);
   font-size: 17px;
 }
-.room-head { flex-wrap: wrap; row-gap: 0; }
-.room-head .quiet { margin-left: auto; font-size: 14px; }
+.head-name { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.head-tools { display: flex; flex: none; gap: 6px; margin-left: auto; }
+.room .chip { min-height: 44px; padding: 0 13px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); font-size: 14px; font-weight: 600; }
 
 /* 하나만 고르는 단추 묶음 */
 .choice { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -55,12 +56,12 @@
   position: absolute;
   bottom: calc(var(--board) / 2 - 3px);
   left: 50%;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   translate: -50%;
   border-radius: 50%;
-  background: #ffe08a;
-  box-shadow: 0 0 0 1.5px #5b3c12;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #d9a53a 60%);
+  box-shadow: 0 0 0 1px rgb(60 36 8 / 0.7), 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
 /* 여러 권 선택 */
@@ -95,10 +96,13 @@
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding: 0 12px max(16px, env(safe-area-inset-bottom));
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
   pointer-events: none;
 }
 .dock > * { pointer-events: auto; }
+.dock .add-books-open { justify-self: end; }
 .room .add-books-open { min-height: 52px; padding: 0 30px; border-radius: 26px; box-shadow: 0 8px 22px rgb(0 0 0 / 0.35); font-size: 17px; }
 .notice {
   display: flex;

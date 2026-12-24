@@ -1,4 +1,4 @@
-/* 흰 벽에 자작나무 합판 선반. 색은 책이 맡고 가구는 물러난다. */
+/* 벽과 글자. 나무 색은 room.css에 있다. */
 :root {
   color-scheme: light dark;
   --wall: light-dark(#f3f3f1, #1d1b22);
@@ -6,11 +6,6 @@
   --soft: light-dark(#5f616a, #aaa5b1);
   --line: light-dark(#cfcfcb, #45414d);
   --panel: light-dark(#ffffff, #2a2730);
-  --inside: light-dark(#e3e2de, #141218);
-  --inside-top: light-dark(#cdccc7, #0b0a0e);
-  --ply: light-dark(#e2c194, #8d6a45);
-  --ply-light: light-dark(#f0d9b5, #a98359);
-  --ply-dark: light-dark(#c39a64, #67492d);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -31,7 +26,7 @@
 .room button, .book-dialog button { font: inherit; color: inherit; cursor: pointer; }
 .room :focus-visible, .book-dialog :focus-visible { outline: 3px solid light-dark(#2a48a5, #9db4ff); outline-offset: 2px; }
 
-.room-head { display: flex; align-items: baseline; gap: 10px; padding: 0 4px 16px; }
+.room-head { display: flex; align-items: center; gap: 2px 12px; padding: 0 4px 16px; }
 .room-head h1 { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .room-head p { color: var(--soft); }
 
@@ -40,8 +35,11 @@
   border: var(--board) solid var(--ply);
   border-block: 0;
   border-radius: 4px 4px 0 0;
-  background: var(--ply);
-  box-shadow: 0 0 0 1px var(--ply-dark), 0 18px 40px -18px rgb(0 0 0 / 0.45);
+  background: var(--grain), linear-gradient(to right, rgb(0 0 0 / 0.08), transparent 6px calc(100% - 6px), rgb(0 0 0 / 0.08)) border-box, var(--ply);
+  background-origin: border-box;
+  background-clip: border-box;
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--ply-light), 0 0 0 1px var(--ply-dark), 0 2px 4px rgb(40 24 8 / 0.25), 0 28px 50px -22px rgb(40 24 8 / 0.55);
 }
 /* 칸 이름은 선반 앞면에 붙인 이름표처럼 놓는다 */
 .section-head {
@@ -51,7 +49,7 @@
   gap: 12px;
   min-height: 44px;
   padding-right: 2px;
-  color: light-dark(#4b3412, #fbeeda);
+  color: var(--label);
   font-size: 14px;
 }
 .section-head h2 { min-width: 0; }
@@ -88,20 +86,20 @@
   flex-wrap: wrap;
   min-height: var(--step);
   padding: 0 6px;
+  isolation: isolate;
+  box-shadow: inset 9px 0 12px -9px rgb(30 18 6 / 0.55), inset -9px 0 12px -9px rgb(30 18 6 / 0.55);
   background:
     repeating-linear-gradient(
       to bottom,
       var(--inside-top) 0,
-      var(--inside) calc(26 * var(--u)),
-      var(--inside) calc(200 * var(--u)),
+      var(--inside) calc(46 * var(--u)),
+      var(--inside) calc(176 * var(--u)),
+      color-mix(in srgb, var(--inside) 82%, #1e1206) calc(200 * var(--u)),
       var(--ply-light) calc(200 * var(--u)),
       var(--ply-light) calc(200 * var(--u) + 2px),
-      var(--ply) calc(200 * var(--u) + 2px),
-      var(--ply) calc(var(--step) - 5px),
-      var(--ply-dark) calc(var(--step) - 5px),
-      var(--ply-dark) calc(var(--step) - 4px),
-      var(--ply) calc(var(--step) - 4px),
-      var(--ply) var(--step)
+      transparent calc(200 * var(--u) + 2px),
+      transparent calc(var(--step) - 3px),
+      rgb(30 18 6 / 0.35) var(--step)
     );
 }
 .row > li { display: flex; align-items: flex-end; height: var(--step); padding-bottom: var(--board); }
@@ -230,7 +228,7 @@
   display: block;
   width: 100%;
   min-height: 48px;
-  color: light-dark(#4b3412, #fbeeda) !important;
+  color: var(--label) !important;
   font-weight: 600 !important;
 }
 .room-foot { padding: 18px 4px 0; color: var(--soft); font-size: 14px; line-height: 1.6; word-break: keep-all; }

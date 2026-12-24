@@ -38,8 +38,7 @@ export function BackupDialog(props: {
 
   useEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    if (!dialog?.open) dialog?.showModal();
   }, []);
 
   async function work(job: () => Promise<void>, failed: string) {
