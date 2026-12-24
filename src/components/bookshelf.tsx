@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { moveSection, ORDERS, sortSection } from "@/lib/arrange";
 import { moveBooks, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
-import { propOf, useRoom } from "@/lib/room";
+import { changeRoom, propOf, useRoom, type Room } from "@/lib/room";
 import { findMine, type View } from "@/lib/find";
 import { removePhoto, replacePhotos, usePhotos, type PhotoRecord } from "@/lib/photos";
 import { SAMPLE_SHELF } from "@/lib/sample";
@@ -23,6 +23,7 @@ import { BookDialog } from "./book-dialog";
 import { BookFace, lookWith } from "./book-face";
 import { FindBar } from "./find-bar";
 import { ImageDialog } from "./image-dialog";
+import { InstallButton } from "./install-button";
 import { RoomDialog } from "./room-dialog";
 import { SelectBar } from "./select-bar";
 import { ShelfProp } from "./shelf-prop";
@@ -96,7 +97,7 @@ function useSlide(shelf: Shelf, active: boolean) {
 }
 
 /** photos는 백업을 불러오기 전의 사진. 있으면 되돌릴 때 사진도 함께 되돌린다. */
-type Notice = { text: string; before: Shelf; after: Shelf; gone: string[]; photos?: PhotoRecord[] };
+type Notice = { text: string; before: Shelf; after: Shelf; gone: string[]; photos?: PhotoRecord[]; room?: Room };
 
 /** 되돌릴 수 없게 된 뒤에야 뺀 책의 사진을 지운다. */
 function dropPhotos({ gone }: Notice) {
@@ -329,6 +330,7 @@ export function Bookshelf() {
             책장 백업
           </button>
         )}
+        <InstallButton />
       </footer>
 
       <div className="dock">
@@ -338,10 +340,11 @@ export function Bookshelf() {
             <button
               type="button"
               onClick={async () => {
-                const { before, after, photos: old } = notice;
+                const { before, after, photos: old, room: oldRoom } = notice;
                 setNotice(null);
                 if (!old) saveShelf(before);
-                else if (!(await swap(before, old, []))) setNotice({ text: "되돌리지 못했어요", before, after, gone: [], photos: old });
+                else if (!(await swap(before, old, []))) setNotice({ text: "되돌리지 못했어요", before, after, gone: [], photos: old, room: oldRoom });
+                else if (oldRoom) changeRoom(oldRoom);
               }}
             >
               되돌리기
@@ -374,10 +377,12 @@ export function Bookshelf() {
       {backingUp && (
         <BackupDialog
           shelf={saved}
+          room={room}
           onClose={() => setBackingUp(false)}
           onRestore={async (next, before) => {
             if (!(await swap(next.shelf, next.photos, before))) return false;
-            setNotice({ text: "백업을 불러왔어요", before: saved, after: next.shelf, gone: [], photos: before });
+            if (next.room) changeRoom(next.room);
+            setNotice({ text: "백업을 불러왔어요", before: saved, after: next.shelf, gone: [], photos: before, room });
             return true;
           }}
         />

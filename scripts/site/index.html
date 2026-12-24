@@ -5,7 +5,12 @@
     <title>온라인 책장</title>
     <meta name="description" content="내 책으로 만드는 나만의 온라인 책장" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="icon" href="../../src/app/favicon.ico" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="내 책장" />
+    <meta name="theme-color" content="#f3f3f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d1b22" media="(prefers-color-scheme: dark)" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@700&family=Nanum+Myeongjo:wght@800&family=Noto+Sans+KR:wght@400..700&family=Song+Myung&display=swap"
@@ -23,6 +28,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="../preview/main.tsx"></script>
+    <script type="module" src="main.tsx"></script>
   </body>
 </html>

@@ -6,7 +6,7 @@ import { BookFace } from "@/components/book-face";
 import { Cover, lookVars } from "@/components/cover";
 import { ShelfProp } from "@/components/shelf-prop";
 import { lookOf } from "@/lib/look";
-import { sortByColor } from "@/lib/arrange";
+import { sortSection } from "@/lib/arrange";
 import { DEFAULT_ROOM, WOODS, type PropKind, type Wood } from "@/lib/room";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import type { Book } from "@/lib/shelf";
@@ -188,7 +188,7 @@ function ByColor() {
     books: Object.fromEntries(mixed.map((b) => [b.id, b])),
     sections: [{ id: "s", name: "", bookIds: mixed.map((b) => b.id) }],
   };
-  const sorted = sortByColor(shelf, "s", (id) => lookOf(shelf.books[id]).color).sections[0].bookIds.map((id) => shelf.books[id]);
+  const sorted = sortSection(shelf, "s", "color", lookOf).sections[0].bookIds.map((id) => shelf.books[id]);
   const left = (list: Book[], b: Book) => list.slice(0, list.indexOf(b)).reduce((x, o) => x + lookOf(o).width, 0);
   return (
     <Card title="색깔순 정리" text="한 번 누르면 칸 안의 책이 색깔대로 늘어서요">

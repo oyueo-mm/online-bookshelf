@@ -9,6 +9,7 @@ await build({
   logLevel: "error",
   root: at("."),
   base: "./",
+  publicDir: at("../../public"),
   resolve: {
     alias: {
       "@/lib/catalog/client": at("client.ts"),

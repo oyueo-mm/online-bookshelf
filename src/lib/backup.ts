@@ -1,9 +1,11 @@
 // 책장과 사진을 파일 하나로 묶고 다시 읽는다.
 // 모양: "BOOKSHELF1 <머리말 바이트 수>\n" + 머리말(JSON) + 사진을 차례로 이어 붙인 것
 import type { PhotoRecord } from "./photos";
+import { parseRoom, type Room } from "./room";
 import { parseShelf, type Shelf } from "./shelf";
 
-export type Backup = { savedAt: string; shelf: Shelf; photos: PhotoRecord[] };
+/** room은 꾸미기가 생기기 전에 만든 파일이면 null */
+export type Backup = { savedAt: string; shelf: Shelf; photos: PhotoRecord[]; room: Room | null };
 
 const MAGIC = "BOOKSHELF1";
 const FIRST_LINE_MAX = 32;
@@ -12,12 +14,13 @@ export const summarize = ({ shelf, photos }: Pick<Backup, "shelf" | "photos">) =
   `책 ${bookCount(shelf)}권, 사진 ${photos.length}장`;
 
 /** 책장에 없는 책의 사진은 넣지 않는다. */
-export function packBackup({ savedAt, shelf, photos }: Backup): Blob {
+export function packBackup({ savedAt, shelf, photos, room }: Backup): Blob {
   const kept = photos.filter((p) => Object.hasOwn(shelf.books, p.bookId));
   const head = new TextEncoder().encode(
     JSON.stringify({
       savedAt,
       shelf,
+      room,
       photos: kept.map(({ bookId, kind, ratio, color, blob }) => ({ bookId, kind, ratio, color, size: blob.size })),
     }),
   );
@@ -63,7 +66,7 @@ export async function readBackup(file: Blob): Promise<Backup | null> {
       photos.push({ bookId, kind, ratio, color, blob });
       at += size;
     }
-    return { savedAt: head.savedAt, shelf, photos };
+    return { savedAt: head.savedAt, shelf, photos, room: head.room ? parseRoom(JSON.stringify(head.room)) : null };
   } catch {
     return null;
   }
