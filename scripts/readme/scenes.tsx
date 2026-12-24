@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Next.js 밖에서 그리는 그림이다 */
 // 리드미에 넣는 그림. 책은 서비스와 같은 컴포넌트로 그려서, 책 모습이 바뀌면 그림도 따라 바뀐다.
 // data-layer가 붙은 것은 build.mjs가 따로 떼어 움직이게 한다.
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BookFace } from "@/components/book-face";
 import { Cover, lookVars } from "@/components/cover";
 import { ShelfProp } from "@/components/shelf-prop";
@@ -248,6 +248,55 @@ function Woods() {
   );
 }
 
+const TURNS = 14;
+
+/** 서비스에서 책을 누르면 나오는 입체 책. 각도마다 한 장씩 겹쳐 두면 build.mjs가 차례로 넘긴다. */
+function Out() {
+  const star = book("이상한 나라의 앨리스");
+  return (
+    <div className="case bookcase">
+      <div className="out">
+        <div className="turns">
+          {Array.from({ length: TURNS }, (_, i) => {
+            const t = i / (TURNS - 1);
+            const angle = 82 - 58 * (1 - (1 - t) ** 3);
+            return (
+              <span key={i} className="turn" data-layer="turn" data-at={i} data-of={TURNS}>
+                <span className="book-stand" style={{ "--cover-ratio": 2 / 3 } as CSSProperties}>
+                  <span className="book-solid" style={{ animation: "none", transform: `rotateY(${angle}deg)` }}>
+                    <BookFace book={{ ...star, faceOut: true }} />
+                    <BookFace book={star} />
+                  </span>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+        <div className="note">
+          <q>{star.note}</q>
+          <p>{star.title}</p>
+          <small>{star.author} · {star.pages}쪽</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const Find = () => (
+  <Card title="골라 보기" text="읽는 중인 책이나 찜한 책만 또렷하게 남겨요">
+    <div className="crop"><img src={shot("find")} alt="" /></div>
+  </Card>
+);
+
+const Picture = () => (
+  <Card title="이미지로 저장" text="책장 전체나 한 칸을 그림 한 장으로 보내요">
+    <div className="crop prints">
+      <img src={shot("image-all")} alt="" />
+      <img src={shot("image-one")} alt="" />
+    </div>
+  </Card>
+);
+
 const Button = () => <span className="open">책장 열어 보기</span>;
 
 export const SCENES: Record<string, (narrow: boolean) => ReactNode> = {
@@ -257,6 +306,10 @@ export const SCENES: Record<string, (narrow: boolean) => ReactNode> = {
   "h-spine": Heading("책등은 저절로 생겨요", ["무정", "봄봄", "날개", "인간문제", "님의 침묵"]),
   spine: Spine,
   "h-shelf": Heading("꽂고, 세우고, 정리하고", ["구운몽", "월든", "데미안", "메밀꽃 필 무렵", "모비 딕"]),
+  "card-find": Find,
+  "card-image": Picture,
+  "h-out": Heading("한 권씩 꺼내 보면", ["오만과 편견", "변신", "하늘과 바람과 별과 시", "님의 침묵", "종의 기원"]),
+  out: Out,
   woods: Woods,
   "card-face": FaceOut,
   "card-color": ByColor,

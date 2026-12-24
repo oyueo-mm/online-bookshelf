@@ -79,6 +79,37 @@ body { color: var(--text); font-family: var(--font-gothic), system-ui, sans-seri
 .crop { height: 252px; overflow: hidden; border-top: 1px solid var(--line); }
 .crop img { width: 100%; }
 
+.prints { position: relative; background: light-dark(#dcdad5, #1b1920); }
+.crop.prints img { position: absolute; border: 5px solid #fff; border-radius: 3px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+.crop.prints img:first-child { left: 16px; top: 20px; width: 238px; rotate: -4deg; }
+.crop.prints img:last-child { left: 224px; top: 26px; width: 172px; rotate: 5deg; }
+
+/* 선반에서 꺼낸 책 */
+.out {
+  --bh: 262px;
+  display: flex;
+  align-items: flex-end;
+  gap: 40px;
+  height: 330px;
+  margin-bottom: var(--board);
+  padding: 0 60px;
+  border-bottom: 2px solid var(--ply-light);
+  background: linear-gradient(var(--inside-top), var(--inside) 34%, var(--inside) 74%, color-mix(in srgb, var(--inside) 80%, #1e1206));
+}
+.turns { position: relative; flex: none; width: 300px; height: 300px; }
+.turn { position: absolute; inset: 0; padding: 30px 40px 0 85px; }
+.turn .book-stand { width: calc(var(--bh) * 2 / 3); }
+.turn .book-solid > .cover { left: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.note { align-self: center; padding-right: 10px; }
+.note q { display: block; margin-bottom: 18px; font-family: var(--font-batang), serif; font-size: 29px; font-weight: 700; line-height: 1.5; quotes: none; text-wrap: balance; }
+.note p { font-size: 18px; font-weight: 700; }
+.note small { color: var(--soft); font-size: 15.5px; }
+[data-narrow] .out { flex-direction: column-reverse; align-items: center; gap: 0; height: auto; padding: 26px 18px 0; }
+[data-narrow] .out { --bh: 236px; }
+[data-narrow] .turns { height: 266px; }
+[data-narrow] .note { padding: 0; text-align: center; }
+[data-narrow] .note q { margin-bottom: 12px; font-size: 23px; }
+
 .woods-row { --u: 0.86px; --board: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .woods-row b { display: block; padding: 2px 0 9px; color: var(--label); font-size: 15px; font-weight: 600; text-align: center; }
 [data-narrow] .woods-row { --u: 0.76px; grid-template-columns: 1fr 1fr; }
