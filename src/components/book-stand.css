@@ -55,3 +55,6 @@
 @media (prefers-reduced-motion: reduce) {
   .book-solid { animation: none; transition: none; }
 }
+
+.book-info .read-on { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.read-on input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 16px; }

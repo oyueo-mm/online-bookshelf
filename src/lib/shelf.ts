@@ -14,6 +14,8 @@ export type Book = {
   faceOut: boolean;
   own: "owned" | "wish";
   reading: "unread" | "reading" | "read";
+  /** 다 읽은 날(YYYY-MM-DD). 모르면 없다. 읽음이 아닐 때는 보여 주지 않는다 */
+  readOn?: string | null;
 };
 
 export type Section = { id: string; name: string; bookIds: string[] };
@@ -45,7 +47,7 @@ export function moveBook(shelf: Shelf, bookId: string, sectionId: string, index:
 export function updateBook(
   shelf: Shelf,
   bookId: string,
-  patch: Partial<Pick<Book, "note" | "faceOut" | "title" | "author" | "pages">>,
+  patch: Partial<Pick<Book, "note" | "faceOut" | "readOn" | "title" | "author" | "pages">>,
 ): Shelf {
   const book = shelf.books[bookId];
   if (!book) return shelf;
@@ -90,12 +92,15 @@ function isBook(v: unknown): v is Book {
   );
 }
 
+const isDay = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
 /** 나중에 생긴 값이 빠진 예전 책장도 버리지 않고 기본값으로 채운다. */
 const fillBook = (b: Book): Book => ({
   ...b,
   isbn: typeof b.isbn === "string" ? b.isbn : null,
   own: b.own === "wish" ? "wish" : "owned",
   reading: b.reading === "reading" || b.reading === "read" ? b.reading : "unread",
+  ...(b.readOn !== undefined && { readOn: isDay(b.readOn) ? b.readOn : null }),
 });
 
 /** 저장된 글자를 책장으로 읽는다. 모양이 다르면 null. */

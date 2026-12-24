@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { moveSection, ORDERS, sortSection } from "@/lib/arrange";
-import { moveBooks, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
+import { moveBooks, readThisYear, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
 import { changeRoom, propOf, useRoom, type Room } from "@/lib/room";
 import { findMine, type View } from "@/lib/find";
 import { removePhoto, replacePhotos, usePhotos, type PhotoRecord } from "@/lib/photos";
@@ -187,7 +187,8 @@ export function Bookshelf() {
   const root = useSlide(shelf, dragging !== null || canUndo);
   useArrive(root, adding);
   const count = tally(shelf);
-  const summary = [`${count.owned}권`, count.read > 0 && `${count.read}권 읽음`].filter(Boolean).join(" · ");
+  const thisYear = readThisYear(shelf);
+  const summary = [`${count.owned}권`, thisYear > 0 ? `올해 ${thisYear}권 읽음` : count.read > 0 && `${count.read}권 읽음`].filter(Boolean).join(" · ");
   const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
   // 고르는 사이에 다른 탭에서 사라진 책은 뺀다
   const chosen = [...(picked ?? [])].filter((id) => saved.books[id]);
