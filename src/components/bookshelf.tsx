@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { sortByColor } from "@/lib/arrange";
 import { moveBooks, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
 import { removePhoto, usePhotos } from "@/lib/photos";
+import { propOf, useRoom } from "@/lib/room";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import {
   addSection,
@@ -17,7 +18,9 @@ import { changeShelf, saveShelf, useShelf } from "@/lib/store";
 import { AddBooks } from "./add-books";
 import { BookDialog } from "./book-dialog";
 import { BookFace, lookWith } from "./book-face";
+import { RoomDialog } from "./room-dialog";
 import { SelectBar } from "./select-bar";
+import { ShelfProp } from "./shelf-prop";
 import { statusText } from "./status-choice";
 import { useBookDrag } from "./use-book-drag";
 
@@ -125,6 +128,8 @@ export function Bookshelf() {
   const { shelf, dragging, onPointerDown } = useBookDrag(saved);
   const [open, setOpen] = useState<string | null>(null);
   const photos = usePhotos();
+  const room = useRoom();
+  const [styling, setStyling] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -160,18 +165,27 @@ export function Bookshelf() {
     apply(ids.length > 1 ? `${ids.length}권을 뺐어요` : `‘${saved.books[ids[0]].title}’ 뺐어요`, removeBooks(saved, ids), ids);
 
   return (
-    <main className="room">
+    <main className="room" data-wood={room.wood}>
       <header className="room-head">
-        <h1>내 책장</h1>
-        <p>
-          {count.owned}권
-          {count.read > 0 && ` · 읽음 ${count.read}`}
-          {count.wish > 0 && ` · 찜 ${count.wish}`}
-        </p>
-        {!picked && count.owned + count.wish > 0 && (
-          <button type="button" className="quiet" onClick={() => setPicked(new Set())}>
-            여러 권 선택
-          </button>
+        <div className="head-name">
+          <h1>{room.name}</h1>
+          <p>
+            {count.owned}권
+            {count.read > 0 && ` · 읽음 ${count.read}`}
+            {count.wish > 0 && ` · 찜 ${count.wish}`}
+          </p>
+        </div>
+        {!picked && (
+          <div className="head-tools">
+            <button type="button" className="chip" onClick={() => setStyling(true)}>
+              꾸미기
+            </button>
+            {count.owned + count.wish > 0 && (
+              <button type="button" className="chip" aria-label="여러 권 선택" onClick={() => setPicked(new Set())}>
+                선택
+              </button>
+            )}
+          </div>
         )}
       </header>
 
@@ -181,7 +195,7 @@ export function Bookshelf() {
         data-dragging={dragging !== null || undefined}
         data-picking={picked !== null || undefined}
       >
-        {shelf.sections.map((section) => (
+        {shelf.sections.map((section, index) => (
           <section key={section.id} aria-label={section.name}>
             <div className="section-head">
               <SectionName section={section} />
@@ -247,6 +261,9 @@ export function Bookshelf() {
                 );
               })}
               {section.bookIds.length === 0 && <li className="empty">{samples.length + count.owned + count.wish > 0 ? "책을 담거나 이 칸으로 옮겨 보세요" : "첫 책을 담아 보세요"}</li>}
+              {room.showProps && section.bookIds.length > 0 && (
+                <ShelfProp kind={propOf(room, section.id, index)} room={room} sectionId={section.id} />
+              )}
             </ul>
           </section>
         ))}
@@ -311,6 +328,7 @@ export function Bookshelf() {
         )}
       </div>
 
+      {styling && <RoomDialog room={room} onClose={() => setStyling(false)} />}
       {adding && <AddBooks shelf={saved} onClose={() => setAdding(false)} />}
       {open && (
         <BookDialog

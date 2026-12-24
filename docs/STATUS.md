@@ -5,6 +5,7 @@
 - **있는 것**: 책장 화면(예시 책 28권, 자동 책등·표지, 한마디, 끌어 옮기기, 칸 이름·추가, 표지 세우기, 색깔순 정리, 직접 찍은 표지·책등 사진), 책 담기(연속 검색, 바코드 연속 스캔, 직접 적기), 책 상태(소장/찜, 안 읽음/읽는 중/읽음, 여러 권 한 번에 변경), 작업 규칙, `npm run check`, CI 설정
 - **저장**: 지금은 이 브라우저의 localStorage. Supabase를 붙일 때 `src/lib/store.ts`만 바꾼다
 - **사진**: 책 데이터와 따로 책 id로 IndexedDB에 둔다(`src/lib/photos.ts`). 네 모서리로 펴는 계산은 `src/lib/photo-math.ts`. 표지 사진이 있으면 그 색이 책등 색이 된다. 공개 링크를 만들 때는 신고받은 사진을 내리는 기능이 함께 필요하다
+- **꾸미기**: 책장 이름, 나무 색 4가지, 빈자리 소품은 `src/lib/room.ts`가 책장과 다른 localStorage 키에 둔다. 나무 색은 `room.css`의 `data-wood` 변수만 더하면 는다. 백업 파일에는 아직 들어가지 않는다
 - **구조**: 책장 변경은 `src/lib/shelf.ts`, 책 생김새는 `src/lib/look.ts`(제목·저자·쪽수·대표 색으로 늘 같은 모습), 화면은 `src/components/`
 - **책 정보**: `/api/books?q=`가 제목·저자·ISBN을 모두 받는다. 출처는 `src/lib/catalog/lookup.ts`가 고른다(`NL_API_KEY` → `KAKAO_REST_API_KEY` → 예시 자료). 국립중앙도서관과 카카오 연결은 문서만 보고 만들었으니 키가 생기면 실제 응답부터 확인한다
 - **담기와 상태**: 규칙은 `src/lib/collect.ts`(같은 책은 두 번 꽂지 않고, 찜한 책을 소장으로 담으면 소장으로 바뀐다), 연속 스캔은 `src/lib/scan.ts`(두 번 같게 읽혀야 담는다)와 `src/lib/barcode-reader.ts`(ZBar). 카메라는 https나 localhost에서만 켜진다

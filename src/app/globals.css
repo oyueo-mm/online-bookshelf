@@ -2,6 +2,7 @@
 @import "../components/bookshelf.css";
 @import "../components/photos.css";
 @import "../components/collect.css";
+@import "../components/room.css";
 
 body {
   background: var(--wall);
