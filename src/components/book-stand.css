@@ -58,3 +58,9 @@
 
 .book-info .read-on { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .read-on input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 16px; }
+
+.book-dialog { overscroll-behavior: contain; }
+@media (max-width: 699px) {
+  /* 아래로 내려 닫을 수 있다는 손잡이 */
+  .book-cover::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.35; translate: -50%; }
+}

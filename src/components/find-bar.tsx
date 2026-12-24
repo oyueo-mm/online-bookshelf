@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { countView, VIEWS, type View } from "@/lib/find";
 import type { Shelf } from "@/lib/shelf";
 
+/** 칸이 이만큼 되면 한 화면에 다 보이지 않아 바로 가는 단추를 둔다. */
+const JUMP_FROM = 4;
+
 /** 상태별로 보기와 내 책 찾기. 단추에 붙은 표시가 책장 위 표시의 뜻도 알려 준다. */
 export function FindBar({ shelf, view, query, found, onView, onQuery }: {
   shelf: Shelf;
@@ -64,6 +67,29 @@ export function FindBar({ shelf, view, query, found, onView, onQuery }: {
               <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 21 21" />
             </svg>
           </button>
+          {shelf.sections.length >= JUMP_FROM && (
+            <select
+              className="chip"
+              aria-label="칸으로 바로 가기"
+              value=""
+              onChange={(e) => {
+                const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                document
+                  .querySelector(`[data-section="${CSS.escape(e.target.value)}"]`)
+                  ?.closest("section")
+                  ?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+              }}
+            >
+              <option value="" disabled hidden>
+                칸 {shelf.sections.length}
+              </option>
+              {shelf.sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
           {(Object.keys(VIEWS) as View[]).map((key) => {
             const count = countView(shelf, key);
             if (!count && view !== key) return null;
