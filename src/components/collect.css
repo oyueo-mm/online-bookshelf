@@ -174,9 +174,18 @@
 .isbn-form button { min-height: 48px; }
 .isbn-form p { width: 100%; color: light-dark(#b3261e, #ffb4ab); font-size: 14px; }
 .scans li[data-state="added"] span, .scans li[data-state="bought"] span { color: light-dark(#17663f, #7fd8a6); font-weight: 600; }
+.scanner-torch { position: absolute; z-index: 1; top: 8px; right: 8px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: rgb(0 0 0 / 0.55); }
+.scanner-torch[aria-pressed="true"] { background: #ffe08a; color: #1b1c20; font-weight: 700; }
+.found img { display: block; width: calc(116 * var(--u)); aspect-ratio: 2 / 3; border-radius: 1px 3px 3px 1px; background: var(--inside); object-fit: cover; }
+.write { display: grid; gap: 10px; }
+.room textarea.field { height: auto; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+.book-edit { margin-top: 6px; }
+.book-edit summary { min-height: 44px; line-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.book-edit .primary { margin-top: 10px; }
 .write-form { display: grid; gap: 6px; }
 .write-form label { margin-top: 8px; color: var(--soft); font-size: 14px; }
-.write-form p { color: var(--soft); }
+.write p { color: var(--soft); }
+.write-form p:empty { display: none; }
 .write-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 16px; }
 
 .add-foot { display: grid; gap: 10px; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }

@@ -1,23 +1,38 @@
-// 카카오(다음) 책 검색. 2027-04-02 종료 예정이라 국립중앙도서관 키가 나오기 전까지만 쓴다.
-// 문서: https://developers.kakao.com/docs/latest/ko/daum-search/dev-guide (키가 없어 실제 응답으로는 확인하지 못했다)
-// 쪽수가 없고, 표지 주소는 저장하지 않으려고 넘기지 않는다.
+// 카카오(다음) 책 검색. 2027-04-02에 끝난다. 쪽수가 없고, 표지 주소는 저장하지 않고 검색 결과에서만 보여 준다.
+// 문서: https://developers.kakao.com/docs/latest/ko/daum-search/dev-guide
+// 문서로만 맞췄다. 키가 생기면 `npm run books:check`로 실제 응답을 확인한다.
 import { toIsbn13 } from "../isbn";
-import type { BookSource, CatalogBook } from "./types";
+import { distinct } from "./distinct";
+import type { BookPage, BookSource } from "./types";
 
 const TIMEOUT_MS = 8000;
+const SIZE = 30;
 
-type Doc = { title: string; isbn: string; authors: string[]; publisher: string };
+type Doc = {
+  title: string;
+  isbn: string;
+  authors: string[];
+  publisher: string;
+  datetime?: string;
+  thumbnail?: string;
+};
 
-export const readKakaoBooks = (json: { documents: Doc[] }): CatalogBook[] =>
-  json.documents.map((d) => ({
-    // "ISBN10 ISBN13"처럼 빈칸으로 나뉘어 온다
-    isbn: d.isbn.split(" ").map(toIsbn13).find(Boolean) ?? null,
-    title: d.title,
-    author: d.authors.join(", "),
-    publisher: d.publisher || null,
-    pages: null,
-    color: null,
-  }));
+export const readKakaoBooks = (json: { documents: Doc[]; meta: { is_end: boolean } }): BookPage => ({
+  books: distinct(
+    json.documents.map((d) => ({
+      // "ISBN10 ISBN13"처럼 빈칸으로 나뉘어 온다
+      isbn: d.isbn.split(" ").map(toIsbn13).find(Boolean) ?? null,
+      title: d.title,
+      author: d.authors.join(", "),
+      publisher: d.publisher || null,
+      pages: null,
+      color: null,
+      year: Number(d.datetime?.slice(0, 4)) || null,
+      thumbnail: d.thumbnail?.replace(/^http:/, "https:") || null,
+    })),
+  ),
+  more: !json.meta.is_end,
+});
 
 export function kakaoSource(key: string): BookSource {
   const ask = async (params: Record<string, string>) => {
@@ -30,7 +45,7 @@ export function kakaoSource(key: string): BookSource {
   };
   return {
     sample: false,
-    search: (query) => ask({ query, size: "30" }),
-    find: async (isbn) => (await ask({ query: isbn, target: "isbn" }))[0] ?? null,
+    search: (query, page) => ask({ query, size: String(SIZE), page: String(page) }),
+    find: async (isbn) => (await ask({ query: isbn, target: "isbn" })).books[0] ?? null,
   };
 }

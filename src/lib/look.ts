@@ -110,7 +110,7 @@ export function lookOf(book: Pick<Book, "title" | "author" | "pages" | "color">)
   const width = spineWidth(book.pages);
   const style = pick(SPINE_STYLES, 5);
   const height = 150 + ((h >>> 9) % 6) * 7;
-  const author = [...(book.author.split(" ").at(-1) ?? "")].slice(0, 6).join("");
+  const author = [...(book.author.split(",")[0].trim().split(" ").at(-1) ?? "")].slice(0, 6).join("");
   const room =
     height - { plain: 27, cap: 45, label: 43, rules: 45 }[style] - columnLength(author) * 9 - 4;
   return {

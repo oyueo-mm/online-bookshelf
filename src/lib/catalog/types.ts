@@ -8,15 +8,23 @@ export type CatalogBook = {
   pages: number | null;
   /** 대표 색(#rrggbb) */
   color: string | null;
+  /** 아래 둘은 검색 결과에서 판을 알아보는 데만 쓰고 책장에는 저장하지 않는다 */
+  year: number | null;
+  thumbnail: string | null;
 };
+
+/** more는 다음 쪽이 있는지 */
+export type BookPage = { books: CatalogBook[]; more: boolean };
 
 export type BookSource = {
   /** 예시 자료면 화면에 그렇다고 알린다 */
   sample: boolean;
-  search(query: string): Promise<CatalogBook[]>;
+  /** page는 1부터 */
+  search(query: string, page: number): Promise<BookPage>;
   find(isbn: string): Promise<CatalogBook | null>;
 };
 
-export type CatalogResult = { sample: boolean; books: CatalogBook[] };
+export type CatalogResult = BookPage & { sample: boolean };
 
 export const QUERY_MAX = 100;
+export const PAGE_MAX = 50;

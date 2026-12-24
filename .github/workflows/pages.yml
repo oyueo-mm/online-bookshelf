@@ -32,7 +32,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --no-audit --no-fund
+      # 책 정보 서버가 생기면 저장소 변수 BOOK_API_URL에 주소만 넣는다. 키는 넣지 않는다
       - run: npm run build:site
+        env:
+          VITE_BOOK_API_URL: ${{ vars.BOOK_API_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
