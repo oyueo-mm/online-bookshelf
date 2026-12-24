@@ -72,9 +72,24 @@ export function parseList(text: string): Entry[] {
     });
 }
 
-export function setStatus(shelf: Shelf, ids: Iterable<string>, patch: Partial<Status>): Shelf {
+/** 쓰는 사람의 시간대로 오늘 날짜(YYYY-MM-DD) */
+export function today(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/**
+ * 읽는 중이던 책을 읽음으로 바꾸면 그날을 다 읽은 날로 적는다.
+ * 안 읽음에서 바로 바꾼 책은 예전에 읽은 책일 수 있어 날짜를 짐작하지 않는다.
+ */
+export function setStatus(shelf: Shelf, ids: Iterable<string>, patch: Partial<Status>, day = today()): Shelf {
   const books = { ...shelf.books };
-  for (const id of ids) if (books[id]) books[id] = { ...books[id], ...patch };
+  for (const id of ids) {
+    const old = books[id];
+    if (!old) continue;
+    books[id] = { ...old, ...patch };
+    if (patch.reading === "read" && old.reading !== "read") books[id].readOn = old.reading === "reading" ? day : null;
+  }
   return { ...shelf, books };
 }
 
@@ -106,6 +121,15 @@ export function removeSample(shelf: Shelf, sample: Shelf, emptyId: string): Shel
   const names = new Set(sample.sections.map((s) => s.id));
   const sections = left.sections.filter((s) => s.bookIds.length > 0 || !names.has(s.id));
   return { ...left, sections: sections.length ? sections : [{ id: emptyId, name: "내 책", bookIds: [] }] };
+}
+
+/** 올해 다 읽었다고 적힌 책 수 */
+export function readThisYear(shelf: Shelf, now?: string): number {
+  const days = Object.values(shelf.books).flatMap((b) => (b.reading === "read" && b.readOn ? [b.readOn] : []));
+  // 적힌 날이 없으면 시계를 보지 않는다. 서버에서 예시 책장을 미리 그릴 때는 시계를 쓸 수 없다
+  if (!days.length) return 0;
+  const year = (now ?? today()).slice(0, 5);
+  return days.filter((day) => day.startsWith(year)).length;
 }
 
 export function tally(shelf: Shelf) {

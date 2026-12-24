@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { setStatus } from "@/lib/collect";
+import { setStatus, today } from "@/lib/collect";
 import { usePhotos } from "@/lib/photos";
 import { moveBook, NOTE_MAX, updateBook, type Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
@@ -63,6 +63,21 @@ export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) 
             {book.pages ? ` · ${book.pages}쪽` : ""}
           </p>
           <StatusChoice value={book} onChange={(patch) => changeShelf((s) => setStatus(s, [bookId], patch))} />
+          {book.reading === "read" && (
+            <label className="read-on">
+              다 읽은 날
+              <input
+                id="book-read-on"
+                type="date"
+                max={today()}
+                value={book.readOn ?? ""}
+                onChange={(e) => {
+                  const readOn = e.target.value || null;
+                  changeShelf((s) => updateBook(s, bookId, { readOn }));
+                }}
+              />
+            </label>
+          )}
           <label htmlFor="book-note">한마디</label>
           <textarea
             id="book-note"
