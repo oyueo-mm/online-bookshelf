@@ -36,7 +36,7 @@ const browser = await chromium.launch();
 /** 예시 책이 꽂힌 실제 서비스 화면을 찍는다. */
 async function shoot(theme) {
   const shots = {};
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce", locale: "ko-KR" });
   const take = async (name, clip) => {
     await page.evaluate(() => document.fonts.ready);
     shots[name] = await page.screenshot({ clip });
@@ -44,6 +44,8 @@ async function shoot(theme) {
   const open = async () => {
     await page.goto(`${base}/site/index.html`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "책 담기" }).waitFor();
+    // 처음 온 사람에게만 보이는 안내는 그림에서 뺀다
+    await page.addStyleTag({ content: ".welcome{display:none!important}" });
   };
   await open();
   await take("shelf");
