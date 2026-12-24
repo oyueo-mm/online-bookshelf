@@ -8,10 +8,10 @@ const TIMEOUT_MS = 8000;
 const SIZE = 30;
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-/** "312 p.", "xii, 312쪽", "312"는 312. "전 2책"처럼 쪽수가 아니면 null. */
+/** "312 p.", "xii, 312쪽", "[312] p", "312"는 312. "전 2책"처럼 쪽수가 아니면 null. */
 export function readPages(v: unknown): number | null {
   const s = String(v ?? "").trim();
-  const n = Number(/(\d+)\s*(?:p|쪽|면)/i.exec(s)?.[1] ?? (/^\d+$/.test(s) ? s : 0));
+  const n = Number(/(\d+)\]?\s*(?:p|쪽|면)/i.exec(s)?.[1] ?? (/^\d+$/.test(s) ? s : 0));
   return n > 0 ? n : null;
 }
 
@@ -20,7 +20,9 @@ export const readAuthor = (v: unknown) =>
   text(v)
     .split(";")[0]
     .replace(/^[^:]*:\s*/, "")
-    .replace(/\s*(지음|저|글|지은이)$/, "")
+    .replace(/^\[|\]$/g, "")
+    .replace(/\s+(지음|저|글|지은이|엮음|편|편저|글·그림|글ㆍ그림)$/, "")
+    .replace(/\s*,\s*/g, ", ")
     .trim();
 
 export function readNlBooks(json: unknown, page = 1): BookPage {

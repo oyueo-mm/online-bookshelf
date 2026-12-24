@@ -13,8 +13,15 @@ export type CatalogBook = {
   thumbnail: string | null;
 };
 
-/** more는 다음 쪽이 있는지 */
-export type BookPage = { books: CatalogBook[]; more: boolean };
+export type BookPage = {
+  books: CatalogBook[];
+  /** 다음 쪽이 있는지 */
+  more: boolean;
+  /** 화면에 밝혀야 하는 출처 이름 */
+  credit?: string;
+  /** 제목이나 저자가 정확히 같아야 찾는 출처인지 */
+  exact?: boolean;
+};
 
 export type BookSource = {
   /** 예시 자료면 화면에 그렇다고 알린다 */
