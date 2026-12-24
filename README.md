@@ -23,7 +23,7 @@
 
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/out-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/out-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/out-dark.svg"><img src="docs/readme/out-light.svg" alt="선반에서 꺼낸 이상한 나라의 앨리스가 책등에서 표지로 돌아섭니다. 옆에는 한마디가 적혀 있습니다. 표지가 예뻐서 샀고, 읽고 나서 더 좋아졌다." width="100%"></picture>
 
-책을 누르면 선반에서 나와 표지로 돌아섭니다. 그 책에 남기고 싶은 한마디와 다 읽은 날을 적어 두면, 올해 몇 권을 읽었는지 책장 위에 보입니다.
+책을 누르면 선반에서 나와 표지로 돌아섭니다. 그 책에 남기고 싶은 한마디와 다 읽은 날을 적어 두면, 올해 몇 권을 읽었는지 책장 위에 보입니다. 그 숫자를 누르면 읽은 책이 한 권씩 쌓이고, 쌓인 모습을 그림으로 저장할 수 있습니다.
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-shelf-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-shelf-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-shelf-dark.svg"><img src="docs/readme/h-shelf-light.svg" alt="꽂고, 세우고, 정리하고" width="100%"></picture></h2>
 

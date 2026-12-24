@@ -14,9 +14,16 @@ export function splitColumns(heights: number[], columns: number): number[][] {
     });
     return out;
   };
-  const sums = heights.flatMap((_, from) => heights.slice(from).map((_, n) => heights.slice(from, from + n + 1).reduce((a, b) => a + b, 0)));
-  const limits = sums.filter((n) => n >= Math.max(...heights)).sort((a, b) => a - b);
-  return limits.map(fill).find((out) => out.length <= columns) ?? fill(Infinity);
+  // 가장 긴 열의 길이를 반씩 좁혀 찾는다
+  let low = Math.max(0, ...heights);
+  let high = heights.reduce((a, b) => a + b, 0);
+  if (fill(low).length <= columns) return fill(low);
+  while (high - low > 0.5) {
+    const middle = (low + high) / 2;
+    if (fill(middle).length <= columns) high = middle;
+    else low = middle;
+  }
+  return fill(high);
 }
 
 /** 그림이 너무 길쭉해지지 않을 만큼만 열을 늘린다. */

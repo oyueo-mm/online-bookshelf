@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { shelfImage } from "@/lib/shelf-image";
 import type { Shelf } from "@/lib/shelf";
+import { ImageActions } from "./image-actions";
 
 type Made = { target: string; url: string; file: File } | { target: string; failed: true };
 
@@ -40,7 +41,6 @@ export function ImageDialog({ shelf, title, subtitle, onClose }: {
 
   const ready = made?.target === target ? made : null;
   const image = ready && "url" in ready ? ready : null;
-  const canShare = image !== null && typeof navigator.canShare === "function" && navigator.canShare({ files: [image.file] });
   return (
     <dialog
       ref={ref}
@@ -71,21 +71,7 @@ export function ImageDialog({ shelf, title, subtitle, onClose }: {
           {!ready && <p role="status">그리는 중</p>}
           {ready && !image && <p role="alert">이미지를 만들지 못했어요. 한 칸만 골라 다시 해 보세요.</p>}
         </div>
-        <div className="image-actions">
-          {canShare && (
-            <button
-              type="button"
-              className="secondary"
-              // 보내기를 그만두어도 오류로 알리지 않는다
-              onClick={() => void navigator.share({ files: [image.file] }).catch(() => {})}
-            >
-              보내기
-            </button>
-          )}
-          <a className="primary" aria-disabled={!image} href={image?.url} download="bookshelf.png">
-            저장
-          </a>
-        </div>
+        <ImageActions url={image?.url} file={image?.file} />
       </div>
     </dialog>
   );

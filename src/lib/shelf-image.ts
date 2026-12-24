@@ -11,7 +11,7 @@ const DARK = "30, 18, 6";
 type Box = { x: number; y: number; w: number; h: number };
 type Pen = { ctx: CanvasRenderingContext2D; box: (el: Element) => Box; color: (name: string) => string };
 
-function load(src: string): Promise<HTMLImageElement | null> {
+export function load(src: string): Promise<HTMLImageElement | null> {
   return new Promise((done) => {
     const img = new Image();
     img.onload = () => done(img);
@@ -21,7 +21,7 @@ function load(src: string): Promise<HTMLImageElement | null> {
 }
 
 /** 화면의 SVG를 CSS 변수까지 풀어 그림으로 만든다. */
-function loadSvg(svg: SVGElement, w: number, h: number, viewBox = svg.getAttribute("viewBox")!) {
+export function loadSvg(svg: SVGElement, w: number, h: number, viewBox = svg.getAttribute("viewBox")!) {
   const vars = getComputedStyle(svg);
   const copy = svg.cloneNode(true) as SVGElement;
   copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
@@ -31,6 +31,26 @@ function loadSvg(svg: SVGElement, w: number, h: number, viewBox = svg.getAttribu
   copy.setAttribute("height", String(h));
   const text = copy.outerHTML.replace(/var\((--[a-z]+)\)/g, (_, name) => vars.getPropertyValue(name).trim());
   return load(`data:image/svg+xml,${encodeURIComponent(text)}`);
+}
+
+/** 나뭇결. 칠한 책장이면 null */
+export function loadGrain(bookcase: Element) {
+  const grain = /url\("(.+)"\)/.exec(getComputedStyle(bookcase).getPropertyValue("--grain"));
+  return grain ? load(grain[1]) : Promise.resolve(null);
+}
+
+/** light-dark()까지 풀린 변수 색을 얻는다. 다 쓰면 close로 치운다. */
+export function colorReader(room: Element) {
+  const probe = room.appendChild(document.createElement("i"));
+  const colors = new Map<string, string>();
+  const read = (name: string) => {
+    if (!colors.has(name)) {
+      probe.style.color = `var(${name})`;
+      colors.set(name, getComputedStyle(probe).color);
+    }
+    return colors.get(name)!;
+  };
+  return { read, close: () => probe.remove() };
 }
 
 const fill = ({ ctx }: Pen, style: string | CanvasGradient, { x, y, w, h }: Box) => {
@@ -236,16 +256,7 @@ export async function shelfImage(sectionId: string | null, title: string, subtit
   const ctx = canvas.getContext("2d")!;
   ctx.scale(canvas.width / total.w, canvas.height / total.h);
 
-  // light-dark()까지 풀린 색을 얻으려고 잠깐 놓는 자
-  const probe = room.appendChild(document.createElement("i"));
-  const colors = new Map<string, string>();
-  const color = (name: string) => {
-    if (!colors.has(name)) {
-      probe.style.color = `var(${name})`;
-      colors.set(name, getComputedStyle(probe).color);
-    }
-    return colors.get(name)!;
-  };
+  const { read: color, close } = colorReader(room);
   const penAt = (left: number, top: number): Pen => ({
     ctx,
     color,
@@ -268,8 +279,7 @@ export async function shelfImage(sectionId: string | null, title: string, subtit
     ctx.font = `400 15px ${font}`;
     ctx.fillText(subtitle, pad + 2, 61, frame - 4);
 
-    const grain = /url\("(.+)"\)/.exec(getComputedStyle(bookcase).getPropertyValue("--grain"));
-    const texture = grain && (await load(grain[1]));
+    const texture = await loadGrain(bookcase);
     for (const [c, ids] of columns.entries()) {
       const wood = { x: pad + c * (frame + pad), y: head, w: frame, h: tall[c] };
       ctx.save();
@@ -298,7 +308,7 @@ export async function shelfImage(sectionId: string | null, title: string, subtit
       }
     }
   } finally {
-    probe.remove();
+    close();
   }
   return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error("no image"))), "image/png"));
 }
