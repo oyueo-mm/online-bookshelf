@@ -12,7 +12,8 @@
     "check": "node scripts/check.mjs",
     "preview:html": "node scripts/preview/build.mjs",
     "build:site": "node scripts/site/build.mjs",
-    "readme:images": "node scripts/readme/build.mjs"
+    "readme:images": "node scripts/readme/build.mjs",
+    "books:check": "node scripts/books-check.mjs"
   },
   "dependencies": {
     "@undecaf/zbar-wasm": "0.11.0",

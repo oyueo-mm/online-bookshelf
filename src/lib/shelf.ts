@@ -45,7 +45,7 @@ export function moveBook(shelf: Shelf, bookId: string, sectionId: string, index:
 export function updateBook(
   shelf: Shelf,
   bookId: string,
-  patch: Partial<Pick<Book, "note" | "faceOut">>,
+  patch: Partial<Pick<Book, "note" | "faceOut" | "title" | "author" | "pages">>,
 ): Shelf {
   const book = shelf.books[bookId];
   if (!book) return shelf;

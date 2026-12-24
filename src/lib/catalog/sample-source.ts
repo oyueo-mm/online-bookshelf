@@ -62,6 +62,8 @@ const BOOKS: CatalogBook[] = ROWS.map(([title, author, pages, color], i) => ({
   publisher: null,
   pages,
   color,
+  year: null,
+  thumbnail: null,
 }));
 
 const squash = (text: string) => text.normalize("NFC").toLowerCase().replace(/\s+/g, "");
@@ -71,10 +73,11 @@ export const sampleSource: BookSource = {
   async search(query) {
     const words = query.split(/\s+/).map(squash).filter(Boolean);
     const whole = squash(query);
-    return BOOKS.filter(({ title, author }) => {
+    const books = BOOKS.filter(({ title, author }) => {
       const text = `${squash(title)}|${squash(author)}`;
       return text.includes(whole) || words.every((w) => text.includes(w));
     });
+    return { books, more: false };
   },
   async find(isbn) {
     return BOOKS.find((b) => b.isbn === isbn) ?? null;

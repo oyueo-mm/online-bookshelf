@@ -36,7 +36,7 @@
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-next-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-next-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-next-dark.svg"><img src="docs/readme/h-next-light.svg" alt="다음에 꽂을 것" width="100%"></picture></h2>
 
-- **실제 책 검색**: 지금은 예시 책 몇십 권에서만 찾습니다. 없는 책은 직접 적어 담을 수 있습니다.
+- **실제 책 검색**: 지금은 예시 책 몇십 권에서만 찾습니다. 없는 책은 직접 적거나 제목 목록을 붙여넣어 담을 수 있습니다.
 - **공유**: 링크 하나로 책장을 보여 주고, 책장이나 한 칸을 이미지로 저장합니다.
 - **어디서나 같은 책장**: 지금은 책장과 사진이 쓰는 브라우저 안에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업 파일을 내려받아 두세요.
 
