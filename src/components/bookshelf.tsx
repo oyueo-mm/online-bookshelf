@@ -1,7 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { sortByColor } from "@/lib/arrange";
 import { lookOf } from "@/lib/look";
+import { usePhotos, type BookPhotos } from "@/lib/photos";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import {
   addSection,
@@ -14,12 +16,25 @@ import {
 } from "@/lib/shelf";
 import { changeShelf, saveShelf, useShelf } from "@/lib/store";
 import { BookDialog } from "./book-dialog";
-import { Cover, lookVars } from "./cover";
+import { Cover, lookVars, photoVars } from "./cover";
 import { useBookDrag } from "./use-book-drag";
 
-function BookFace({ book }: { book: Book }) {
-  const look = lookOf(book);
-  if (book.faceOut) return <Cover book={book} look={look} />;
+/** 표지 사진이 있으면 그 색을 대표 색으로 쓴다. */
+const lookWith = (book: Book, photos?: BookPhotos) =>
+  lookOf({ ...book, color: photos?.cover?.color ?? book.color });
+
+function BookFace({ book, photos }: { book: Book; photos?: BookPhotos }) {
+  const look = lookWith(book, photos);
+  if (book.faceOut) return <Cover book={book} look={look} photo={photos?.cover} />;
+  if (photos?.spine) {
+    const { spine } = photos;
+    return (
+      <span className="spine" data-photo style={{ ...lookVars(look), ...photoVars(spine, 0.06, 0.5) }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={spine.url} alt="" draggable={false} />
+      </span>
+    );
+  }
   return (
     <span className="spine" data-style={look.style} style={lookVars(look)}>
       <span className="spine-title">
@@ -102,7 +117,16 @@ export function Bookshelf() {
   const { shelf, dragging, onPointerDown } = useBookDrag(saved);
   const [open, setOpen] = useState<string | null>(null);
   const [undo, setUndo] = useState<Shelf | null>(null);
-  const root = useSlide(shelf, dragging !== null);
+  const photos = usePhotos();
+  const [sorted, setSorted] = useState<{ before: Shelf; after: Shelf } | null>(null);
+  useEffect(() => {
+    if (!sorted) return;
+    const timer = setTimeout(() => setSorted(null), 8000);
+    return () => clearTimeout(timer);
+  }, [sorted]);
+  // 정리한 뒤에 다른 것을 바꿨으면 되돌리기가 그 변경까지 지우므로 권하지 않는다
+  const canUnsort = sorted?.after === saved;
+  const root = useSlide(shelf, dragging !== null || canUnsort);
   const total = shelf.sections.reduce((n, s) => n + s.bookIds.length, 0);
 
   return (
@@ -122,7 +146,26 @@ export function Bookshelf() {
                   빈 칸 치우기
                 </button>
               ) : (
-                <span>{section.bookIds.length}권</span>
+                <span className="section-tools">
+                  {section.bookIds.length > 1 && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      aria-label={`${section.name}, 색깔순으로 정리`}
+                      onClick={() => {
+                        const after = sortByColor(saved, section.id, (id) => {
+                          const mine = photos.get(id);
+                          return mine?.spine?.color ?? lookWith(saved.books[id], mine).color;
+                        });
+                        saveShelf(after);
+                        setSorted({ before: saved, after });
+                      }}
+                    >
+                      색깔순
+                    </button>
+                  )}
+                  {section.bookIds.length}권
+                </span>
               )}
             </div>
             <ul className="row" data-section={section.id}>
@@ -139,7 +182,7 @@ export function Bookshelf() {
                       onDragStart={(e) => e.preventDefault()}
                       onClick={() => setOpen(id)}
                     >
-                      <BookFace book={book} />
+                      <BookFace book={book} photos={photos.get(id)} />
                     </button>
                   </li>
                 );
@@ -170,6 +213,21 @@ export function Bookshelf() {
           {undo ? "방금 책장으로 되돌리기" : "처음 예시로 돌리기"}
         </button>
       </footer>
+
+      {canUnsort && (
+        <div className="sort-toast" role="status">
+          색깔순으로 정리했어요
+          <button
+            type="button"
+            onClick={() => {
+              saveShelf(sorted.before);
+              setSorted(null);
+            }}
+          >
+            되돌리기
+          </button>
+        </div>
+      )}
 
       {open && <BookDialog key={open} shelf={saved} bookId={open} onClose={() => setOpen(null)} />}
     </main>

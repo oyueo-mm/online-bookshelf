@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Look } from "@/lib/look";
+import type { Photo } from "@/lib/photos";
 import type { Book } from "@/lib/shelf";
 
-// 표지 그림 이용 범위가 확인되기 전까지 표지는 책등과 같은 색·글꼴로 직접 그린다.
+// 직접 찍은 사진이 없으면 표지는 책등과 같은 색·글꼴로 직접 그린다.
 const c = "var(--accent)";
 const ART: Record<Look["motif"], ReactNode> = {
   sun: (
@@ -65,7 +66,20 @@ export const lookVars = (look: Look) =>
     "--face": `var(--font-${look.face})`,
   }) as CSSProperties;
 
-export function Cover({ book, look }: { book: Book; look: Look }) {
+/** 아주 길쭉하거나 넓은 사진이 책장을 깨지 않게 비율에 한계를 둔다. */
+export const photoVars = (photo: Photo, min: number, max: number) =>
+  ({ "--ratio": Math.max(min, Math.min(max, photo.ratio)) }) as CSSProperties;
+
+export function Cover({ book, look, photo }: { book: Book; look: Look; photo?: Photo }) {
+  if (photo) {
+    return (
+      <span className="cover" data-photo style={photoVars(photo, 0.5, 1.2)}>
+        {/* 브라우저 안의 사진이라 next/image로 줄일 것이 없다 */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo.url} alt="" draggable={false} />
+      </span>
+    );
+  }
   const length = [...book.title].length;
   const longest = Math.max(...book.title.split(" ").map((word) => [...word].length));
   const size = Math.min(length <= 5 ? 17 : length <= 9 ? 14 : 11.5, 80 / longest);

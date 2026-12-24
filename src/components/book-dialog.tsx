@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { lookOf } from "@/lib/look";
+import { usePhotos } from "@/lib/photos";
 import { moveBook, NOTE_MAX, updateBook, type Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
+import { BookPhotos } from "./book-photos";
 import { Cover } from "./cover";
 
 export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: string; onClose: () => void }) {
@@ -14,6 +16,7 @@ export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: s
     return () => dialog?.close();
   }, []);
 
+  const photo = usePhotos().get(bookId)?.cover;
   const book = shelf.books[bookId];
   const section = shelf.sections.find((s) => s.bookIds.includes(bookId));
   if (!book || !section) return null;
@@ -36,7 +39,7 @@ export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: s
           </svg>
         </button>
         <div className="book-cover">
-          <Cover book={book} look={lookOf(book)} />
+          <Cover book={book} look={lookOf(book)} photo={photo} />
         </div>
         <div className="book-info">
           <h2 id="book-title">{book.title}</h2>
@@ -69,6 +72,7 @@ export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: s
             />
             표지가 보이게 세우기
           </label>
+          <BookPhotos bookId={bookId} />
           <div className="place">
             <label htmlFor="book-section">꽂힌 칸</label>
             <select
