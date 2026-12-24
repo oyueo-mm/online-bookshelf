@@ -47,3 +47,6 @@ next-env.d.ts
 
 # 미리보기 HTML
 /preview/
+
+# GitHub Pages용 결과물
+/site/

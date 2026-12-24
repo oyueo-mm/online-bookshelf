@@ -9,6 +9,7 @@
 - **책 정보**: `/api/books?q=`가 제목·저자·ISBN을 모두 받는다. 출처는 `src/lib/catalog/lookup.ts`가 고른다(`NL_API_KEY` → `KAKAO_REST_API_KEY` → 예시 자료). 국립중앙도서관과 카카오 연결은 문서만 보고 만들었으니 키가 생기면 실제 응답부터 확인한다
 - **담기와 상태**: 규칙은 `src/lib/collect.ts`(같은 책은 두 번 꽂지 않고, 찜한 책을 소장으로 담으면 소장으로 바뀐다), 연속 스캔은 `src/lib/scan.ts`(두 번 같게 읽혀야 담는다)와 `src/lib/barcode-reader.ts`(ZBar). 카메라는 https나 localhost에서만 켜진다
 - **미리보기**: `npm run preview:html`이 화면을 `preview/index.html` 하나로 묶는다
-- **없는 것**: 공유, 계정과 DB, 배포(Vercel 미연결)
-- **다음**: 배포해서 휴대폰 카메라로 실제 책 스캔 확인, 책 정보 키 연결, 그다음 공유
+- **배포**: https://oyueo-mm.github.io/online-bookshelf/ (GitHub Pages, 무료). `main`에 올리면 `.github/workflows/pages.yml`이 `npm run build:site`로 만들어 올린다. 서버가 없어 책 검색은 예시 자료뿐이다. API 키를 쓸 때는 서버가 있는 곳(Vercel 무료 요금제)으로 옮긴다. 주소가 바뀌면 브라우저에 저장된 책장과 사진은 따라가지 않으니 그 전에 내보내기를 만든다
+- **없는 것**: 공유, 계정과 DB, Vercel 연결(GitHub 앱 연결 승인 필요)
+- **다음**: 휴대폰 카메라로 실제 책 스캔 확인, 책 정보 키 연결, 그다음 공유
 - **정하지 않은 것**: 서비스 이름, 책 정보 API. 도서관 표지 자동 저장은 이용 허락을 확인하기 전까지 넣지 않는다

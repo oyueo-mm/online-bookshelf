@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "node scripts/check.mjs",
-    "preview:html": "node scripts/preview/build.mjs"
+    "preview:html": "node scripts/preview/build.mjs",
+    "build:site": "node scripts/site/build.mjs"
   },
   "dependencies": {
     "@undecaf/zbar-wasm": "0.11.0",
