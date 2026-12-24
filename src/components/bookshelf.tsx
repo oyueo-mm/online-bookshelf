@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { sortByColor } from "@/lib/arrange";
+import { moveSection, ORDERS, sortSection } from "@/lib/arrange";
 import { moveBooks, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
 import { propOf, useRoom } from "@/lib/room";
+import { findMine, type View } from "@/lib/find";
 import { removePhoto, replacePhotos, usePhotos, type PhotoRecord } from "@/lib/photos";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import {
   addSection,
+  type Book,
   NAME_MAX,
   removeEmptySection,
   renameSection,
@@ -19,10 +21,13 @@ import { AddBooks } from "./add-books";
 import { BackupDialog } from "./backup-dialog";
 import { BookDialog } from "./book-dialog";
 import { BookFace, lookWith } from "./book-face";
+import { FindBar } from "./find-bar";
+import { ImageDialog } from "./image-dialog";
 import { RoomDialog } from "./room-dialog";
 import { SelectBar } from "./select-bar";
 import { ShelfProp } from "./shelf-prop";
 import { statusText } from "./status-choice";
+import { TidyMenu } from "./tidy-menu";
 import { useBookDrag } from "./use-book-drag";
 
 function SectionName({ section }: { section: Section }) {
@@ -131,6 +136,10 @@ export function Bookshelf() {
   const [open, setOpen] = useState<string | null>(null);
   const photos = usePhotos();
   const room = useRoom();
+  const [view, setView] = useState<View | null>(null);
+  const [query, setQuery] = useState("");
+  const found = findMine(saved, view, query);
+  const [picturing, setPicturing] = useState(false);
   const [styling, setStyling] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [adding, setAdding] = useState(false);
@@ -168,9 +177,16 @@ export function Bookshelf() {
     return false;
   };
 
+  /** 사진까지 반영해 지금 눈에 보이는 생김새 */
+  const seenLook = (book: Book) => {
+    const mine = photos.get(book.id);
+    const look = lookWith(book, mine);
+    return { ...look, color: mine?.spine?.color ?? look.color, width: mine?.spine ? look.height * mine.spine.ratio : look.width };
+  };
   const root = useSlide(shelf, dragging !== null || canUndo);
   useArrive(root, adding);
   const count = tally(shelf);
+  const summary = [`${count.owned}권`, count.read > 0 && `${count.read}권 읽음`].filter(Boolean).join(" · ");
   const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
   // 고르는 사이에 다른 탭에서 사라진 책은 뺀다
   const chosen = [...(picked ?? [])].filter((id) => saved.books[id]);
@@ -188,13 +204,16 @@ export function Bookshelf() {
         <div className="head-name">
           <h1>{room.name}</h1>
           <p>
-            {count.owned}권
-            {count.read > 0 && ` · 읽음 ${count.read}`}
-            {count.wish > 0 && ` · 찜 ${count.wish}`}
+            {summary}
           </p>
         </div>
         {!picked && (
           <div className="head-tools">
+            <button type="button" className="chip icon-chip" aria-label="이미지로 저장" onClick={() => setPicturing(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" />
+              </svg>
+            </button>
             <button type="button" className="chip" onClick={() => setStyling(true)}>
               꾸미기
             </button>
@@ -206,11 +225,15 @@ export function Bookshelf() {
           </div>
         )}
       </header>
+      {count.owned + count.wish > 0 && (
+        <FindBar shelf={saved} view={view} query={query} found={found?.size ?? null} onView={setView} onQuery={setQuery} />
+      )}
 
       <div
         ref={root}
         className="bookcase"
         data-dragging={dragging !== null || undefined}
+        data-finding={found !== null || undefined}
         data-picking={picked !== null || undefined}
       >
         {shelf.sections.map((section, index) => (
@@ -232,23 +255,15 @@ export function Bookshelf() {
                 </button>
               ) : (
                 <span className="section-tools">
-                  {section.bookIds.length > 1 && (
-                    <button
-                      type="button"
-                      className="quiet"
-                      aria-label={`${section.name}, 색깔순으로 정리`}
-                      onClick={() => {
-                        const after = sortByColor(saved, section.id, (id) => {
-                          const mine = photos.get(id);
-                          return mine?.spine?.color ?? lookWith(saved.books[id], mine).color;
-                        });
-                        apply("색깔순으로 정리했어요", after);
-                      }}
-                    >
-                      색깔순
-                    </button>
-                  )}
                   {section.bookIds.length}권
+                  <TidyMenu
+                    name={section.name}
+                    canSort={section.bookIds.length > 1}
+                    canUp={index > 0}
+                    canDown={index < shelf.sections.length - 1}
+                    onSort={(order) => apply(`${ORDERS[order]}으로 정리했어요`, sortSection(saved, section.id, order, seenLook))}
+                    onMove={(by) => apply("칸을 옮겼어요", moveSection(saved, section.id, by))}
+                  />
                 </span>
               )}
             </div>
@@ -260,6 +275,7 @@ export function Bookshelf() {
                     key={id}
                     data-book={id}
                     data-held={dragging === id || undefined}
+                    data-found={found?.has(id) || undefined}
                     data-own={book.own}
                     data-reading={book.reading}
                   >
@@ -353,6 +369,7 @@ export function Bookshelf() {
         )}
       </div>
 
+      {picturing && <ImageDialog shelf={saved} title={room.name} subtitle={summary} onClose={() => setPicturing(false)} />}
       {styling && <RoomDialog room={room} onClose={() => setStyling(false)} />}
       {backingUp && (
         <BackupDialog
@@ -368,9 +385,9 @@ export function Bookshelf() {
       {adding && <AddBooks shelf={saved} onClose={() => setAdding(false)} />}
       {open && (
         <BookDialog
-          key={open}
           shelf={saved}
           bookId={open}
+          onOpen={setOpen}
           onClose={() => setOpen(null)}
           onRemove={() => {
             setOpen(null);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { sortByColor } from "./arrange";
+import { sortSection } from "./arrange";
 import { dominantColor, flatten, isUsableQuad, projector, quadSize, type Quad } from "./photo-math";
-import type { Shelf } from "./shelf";
+import type { Book, Shelf } from "./shelf";
 
 const tilted: Quad = [
   { x: 20, y: 10 },
@@ -63,8 +63,9 @@ describe("색", () => {
   });
   it("무지개 순서로 꽂고 무채색은 뒤에 밝은 것부터 모은다", () => {
     const colors: Record<string, string> = { k: "#222222", b: "#2a48a5", w: "#eeeeee", r: "#c93c27", y: "#e4ab2d", g: "#1d5a4c" };
-    const shelf: Shelf = { books: {}, sections: [{ id: "1", name: "", bookIds: Object.keys(colors) }, { id: "2", name: "", bookIds: ["z"] }] };
-    const next = sortByColor(shelf, "1", (id) => colors[id]);
+    const books = Object.fromEntries(Object.keys(colors).map((id) => [id, { id } as Book]));
+    const shelf: Shelf = { books, sections: [{ id: "1", name: "", bookIds: Object.keys(colors) }, { id: "2", name: "", bookIds: ["z"] }] };
+    const next = sortSection(shelf, "1", "color", (b) => ({ color: colors[b.id], height: 0, width: 0 }));
     expect(next.sections[0].bookIds.join("")).toBe("rygbwk");
     expect(next.sections[1]).toBe(shelf.sections[1]);
   });
