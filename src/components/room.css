@@ -1,0 +1,78 @@
+/* 책장 꾸미기: 나무 색, 소품 */
+[data-wood="birch"] {
+  --ply: light-dark(#dfbd8f, #7d5c3b);
+  --ply-light: light-dark(#f3dfbd, #a27d53);
+  --ply-dark: light-dark(#b98f5a, #4f3721);
+  --inside: light-dark(#efe5d3, #1d1712);
+  --inside-top: light-dark(#cdbb9d, #57412a);
+  --label: light-dark(#4b3412, #fbeeda);
+}
+[data-wood="walnut"] {
+  --ply: light-dark(#75492f, #4c2f1f);
+  --ply-light: light-dark(#97654a, #6d4730);
+  --ply-dark: light-dark(#4a2b19, #28170e);
+  --inside: light-dark(#d9c7ae, #17110d);
+  --inside-top: light-dark(#a88f70, #4b3422);
+  --label: #fbead5;
+}
+[data-wood="white"] {
+  --ply: light-dark(#fbfaf7, #55525d);
+  --ply-light: light-dark(#ffffff, #75717e);
+  --ply-dark: light-dark(#c9c6bf, #35323b);
+  --inside: light-dark(#e9e7e2, #19171e);
+  --inside-top: light-dark(#cbc8c1, #423e4b);
+  --label: light-dark(#33343a, #f3f0f6);
+}
+[data-wood="green"] {
+  --ply: light-dark(#2f5647, #24443a);
+  --ply-light: light-dark(#4b7766, #3b6354);
+  --ply-dark: light-dark(#1b372c, #11241d);
+  --inside: light-dark(#e6e3d2, #111915);
+  --inside-top: light-dark(#b9bba5, #33483c);
+  --label: #f2efdc;
+}
+
+/* 가로 나뭇결. 칠한 책장에는 결을 거의 남기지 않는다 */
+.bookcase, .wood-chip {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='320'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 .16' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .13 0 0 0 0 .04 0 0 0 0.9 -.36'/%3E%3C/filter%3E%3Crect width='960' height='320' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+[data-wood="white"] .bookcase, [data-wood="green"] .bookcase { --grain: none; }
+
+/* 소품 */
+.row > .prop { position: absolute; right: calc(12 * var(--u)); bottom: 0; }
+.prop button { display: block; -webkit-tap-highlight-color: transparent; }
+.prop svg { display: block; overflow: visible; transform-origin: 50% 100%; animation: prop-in 0.35s cubic-bezier(.3, 1.5, .5, 1); }
+.prop button:active svg { transform: scale(1.05, 0.94); }
+.prop button::after { content: ""; position: absolute; z-index: -1; inset: auto -4% calc(var(--board) - 3px); height: 9px; border-radius: 50%; background: rgb(30 18 6 / 0.38); filter: blur(4px); }
+.bookcase[data-picking] .prop { pointer-events: none; opacity: 0.4; }
+@keyframes prop-in { from { transform: scale(0.8, 0.6); opacity: 0; } }
+
+/* 꾸미기 화면 */
+.room-dialog { max-width: 520px; box-shadow: 0 -8px 40px rgb(0 0 0 / 0.3); }
+.room-dialog::backdrop { background: rgb(12 11 16 / 0.12); }
+.room-panel { position: relative; padding: 14px 20px max(18px, env(safe-area-inset-bottom)); }
+.room-panel h2 { margin-bottom: 12px; font-size: 20px; font-weight: 700; line-height: 32px; }
+.room-panel > label:not(.switch) { display: block; margin: 16px 0 4px; color: var(--soft); font-size: 14px; }
+.room-panel .switch { display: flex; align-items: center; gap: 12px; margin-top: 14px; cursor: pointer; }
+.room-panel small { display: block; color: var(--soft); font-size: 14px; }
+.woods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.woods button { display: grid; gap: 6px; justify-items: center; font-size: 14px; }
+.woods button[aria-pressed="true"] { font-weight: 700; }
+.wood-chip {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: 100%;
+  height: 58px;
+  padding: 0 8px;
+  border: 7px solid var(--ply);
+  border-radius: 6px;
+  background: linear-gradient(var(--inside-top), var(--inside) 40%);
+  box-shadow: 0 0 0 1px var(--ply-dark);
+}
+.woods button[aria-pressed="true"] .wood-chip { outline: 3px solid var(--act); outline-offset: 3px; }
+.wood-chip i { width: 9px; height: 30px; border-radius: 1px; background: #c93c27; }
+.wood-chip i:nth-child(2) { height: 36px; background: #e4ab2d; }
+.wood-chip i:nth-child(3) { width: 12px; height: 26px; background: #2a48a5; }
+@media (min-width: 700px) { .room-dialog { margin: auto auto 24px; } }
+@media (prefers-reduced-motion: reduce) { .prop svg { animation: none; } }

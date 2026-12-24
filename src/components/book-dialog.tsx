@@ -17,8 +17,7 @@ export function BookDialog({ shelf, bookId, onClose, onRemove }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    if (!dialog?.open) dialog?.showModal();
   }, []);
 
   const photo = usePhotos().get(bookId)?.cover;
