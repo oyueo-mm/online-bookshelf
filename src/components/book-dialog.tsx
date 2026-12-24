@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { setStatus } from "@/lib/collect";
 import { lookOf } from "@/lib/look";
 import { usePhotos } from "@/lib/photos";
 import { moveBook, NOTE_MAX, updateBook, type Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
 import { BookPhotos } from "./book-photos";
 import { Cover } from "./cover";
+import { StatusChoice } from "./status-choice";
 
-export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: string; onClose: () => void }) {
+type Props = { shelf: Shelf; bookId: string; onClose: () => void; onRemove: () => void };
+
+export function BookDialog({ shelf, bookId, onClose, onRemove }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -47,6 +51,7 @@ export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: s
             {book.author}
             {book.pages ? ` · ${book.pages}쪽` : ""}
           </p>
+          <StatusChoice value={book} onChange={(patch) => changeShelf((s) => setStatus(s, [bookId], patch))} />
           <label htmlFor="book-note">한마디</label>
           <textarea
             id="book-note"
@@ -97,6 +102,9 @@ export function BookDialog({ shelf, bookId, onClose }: { shelf: Shelf; bookId: s
               오른쪽으로
             </button>
           </div>
+          <button type="button" className="quiet" onClick={onRemove}>
+            책장에서 빼기
+          </button>
         </div>
       </div>
     </dialog>

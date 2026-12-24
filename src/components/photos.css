@@ -82,22 +82,4 @@
 .crop-actions .primary { flex: 1; max-width: 260px; border-color: #ffd34d; background: #ffd34d; color: #1b1c20; font-weight: 700; }
 .crop-actions .primary:disabled { opacity: 0.6; }
 
-.sort-toast {
-  position: fixed;
-  z-index: 5;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  padding: 2px 18px;
-  translate: -50%;
-  border-radius: 12px;
-  background: light-dark(#202126, #f0edf2);
-  color: light-dark(#ffffff, #1d1b22);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
-}
-.sort-toast button { min-height: 44px; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 3px; }
 .section-tools { display: flex; flex: none; align-items: center; gap: 12px; }

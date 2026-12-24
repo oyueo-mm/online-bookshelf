@@ -49,6 +49,10 @@ const SECTIONS: [name: string, rows: Row[]][] = [
   ],
 ];
 
+const READ = ["하늘과 바람과 별과 시", "데미안", "변신", "오만과 편견", "월든", "이상한 나라의 앨리스", "날개", "운수 좋은 날", "프랑켄슈타인"];
+const READING = ["열하일기", "카라마조프가의 형제들"];
+const WISH = ["탁류", "안나 카레니나", "제인 에어"];
+
 const books: Record<string, Book> = {};
 export const SAMPLE_SHELF: Shelf = {
   books,
@@ -57,7 +61,18 @@ export const SAMPLE_SHELF: Shelf = {
     name,
     bookIds: rows.map(([title, author, pages, color, note = "", faceOut = false], b) => {
       const id = `s${s + 1}b${b + 1}`;
-      books[id] = { id, title, author, pages, color, note, faceOut };
+      books[id] = {
+        id,
+        isbn: null,
+        title,
+        author,
+        pages,
+        color,
+        note,
+        faceOut,
+        own: WISH.includes(title) ? "wish" : "owned",
+        reading: READ.includes(title) ? "read" : READING.includes(title) ? "reading" : "unread",
+      };
       return id;
     }),
   })),

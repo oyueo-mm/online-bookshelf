@@ -2,6 +2,8 @@
 
 export type Book = {
   id: string;
+  /** ISBN-13 숫자. 직접 적은 책에는 없을 수 있다 */
+  isbn: string | null;
   title: string;
   author: string;
   /** 책 정보에 쪽수가 없을 수 있다 */
@@ -10,6 +12,8 @@ export type Book = {
   color: string | null;
   note: string;
   faceOut: boolean;
+  own: "owned" | "wish";
+  reading: "unread" | "reading" | "read";
 };
 
 export type Section = { id: string; name: string; bookIds: string[] };
@@ -86,6 +90,14 @@ function isBook(v: unknown): v is Book {
   );
 }
 
+/** 나중에 생긴 값이 빠진 예전 책장도 버리지 않고 기본값으로 채운다. */
+const fillBook = (b: Book): Book => ({
+  ...b,
+  isbn: typeof b.isbn === "string" ? b.isbn : null,
+  own: b.own === "wish" ? "wish" : "owned",
+  reading: b.reading === "reading" || b.reading === "read" ? b.reading : "unread",
+});
+
 /** 저장된 글자를 책장으로 읽는다. 모양이 다르면 null. */
 export function parseShelf(text: string | null): Shelf | null {
   if (!text) return null;
@@ -103,7 +115,8 @@ export function parseShelf(text: string | null): Shelf | null {
         seen.add(id);
       }
     }
-    return v as Shelf;
+    const filled = Object.entries(books as Record<string, Book>).map(([id, b]) => [id, fillBook(b)]);
+    return { books: Object.fromEntries(filled), sections: v.sections as Section[] };
   } catch {
     return null;
   }

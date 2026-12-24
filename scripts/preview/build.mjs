@@ -9,7 +9,13 @@ const { output } = (
   await build({
     configFile: false,
     logLevel: "warn",
-    resolve: { alias: { "@": at("../../src") } },
+    resolve: {
+      alias: {
+        "@/lib/catalog/client": at("client.ts"),
+        "@/lib/barcode-reader": at("barcode-reader.ts"),
+        "@": at("../../src"),
+      },
+    },
     define: { "process.env.NODE_ENV": '"production"' },
     build: {
       write: false,
@@ -28,7 +34,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>온라인 책장 미리보기</title>
-<meta name="claude:search" content="책등이 꽂힌 나무 책장 화면의 미리보기. 책을 누르면 표지와 한마디가 보이고, 끌어서 순서와 칸을 바꾸고, 칸 이름을 고치고, 표지가 보이게 세우고, 직접 찍은 표지와 책등 사진을 넣을 수 있다. 꽂힌 책은 예시다. Bookshelf, virtual library.">
+<meta name="claude:search" content="책등이 꽂힌 나무 책장 화면의 미리보기. 책을 누르면 표지와 한마디가 보이고, 끌어서 순서와 칸을 바꾸고, 칸 이름을 고치고, 표지가 보이게 세우고, 직접 찍은 표지와 책등 사진을 넣을 수 있다. 검색해서 책을 연속으로 담고, 소장·찜과 읽기 상태를 여러 권 한 번에 바꾼다. 꽂힌 책은 예시다. Bookshelf, virtual library.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${fonts}">
 <style>

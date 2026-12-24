@@ -8,7 +8,7 @@ const shelf: Shelf = {
   books: Object.fromEntries(
     ["a", "b", "c", "d"].map((id) => [
       id,
-      { id, title: id, author: "", pages: null, color: null, note: "", faceOut: false },
+      { id, isbn: null, title: id, author: "", pages: null, color: null, note: "", faceOut: false, own: "owned", reading: "unread" },
     ]),
   ),
   sections: [
@@ -47,6 +47,11 @@ describe("칸", () => {
 describe("저장된 책장 읽기", () => {
   it("저장한 그대로 돌아온다", () => {
     expect(parseShelf(JSON.stringify(SAMPLE_SHELF))).toEqual(SAMPLE_SHELF);
+  });
+  it("상태가 생기기 전에 저장한 책장은 소장·안 읽음으로 읽는다", () => {
+    const old = { id: "a", title: "a", author: "", pages: null, color: null, note: "한마디", faceOut: true };
+    const text = JSON.stringify({ books: { a: old }, sections: [{ id: "1", name: "칸", bookIds: ["a"] }] });
+    expect(parseShelf(text)?.books.a).toEqual({ ...old, isbn: null, own: "owned", reading: "unread" });
   });
   it("깨진 값은 버린다", () => {
     for (const bad of [null, "", "{", "[]", '{"books":{},"sections":[{"id":"1","name":"","bookIds":["x"]}]}'])

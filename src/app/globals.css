@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "../components/bookshelf.css";
 @import "../components/photos.css";
+@import "../components/collect.css";
 
 body {
   background: var(--wall);
