@@ -20,6 +20,7 @@ export function Scanner({ note, onScan }: { note: string | null; onScan: (isbn: 
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<State>("starting");
   const [attempt, setAttempt] = useState(0);
+  const [torch, setTorch] = useState<{ track: MediaStreamTrack; on: boolean } | null>(null);
   const report = useEffectEvent(onScan);
 
   useEffect(() => {
@@ -37,7 +38,11 @@ export function Scanner({ note, onScan }: { note: string | null; onScan: (isbn: 
       if (!live) return got.getTracks().forEach((t) => t.stop());
       stream = got;
       // 다른 앱이 카메라를 가져가거나 화면이 잠기면 끊길 수 있다
-      stream.getVideoTracks()[0].addEventListener("ended", () => live && setState("failed"));
+      const track = stream.getVideoTracks()[0];
+      track.addEventListener("ended", () => live && setState("failed"));
+      // 손전등을 켤 수 있는지는 안드로이드 크롬 같은 일부 브라우저만 알려 준다
+      const can = track.getCapabilities?.() as { torch?: boolean } | undefined;
+      setTorch(can?.torch ? { track, on: false } : null);
       const el = video.current!;
       el.srcObject = stream;
       const [read] = await Promise.all([loadReader(), el.play()]);
@@ -99,7 +104,25 @@ export function Scanner({ note, onScan }: { note: string | null; onScan: (isbn: 
           )}
         </div>
       ) : (
-        <p className="scanner-hint">{state === "on" ? note ?? "책 뒷면 바코드를 비춰 주세요" : "카메라를 켜는 중"}</p>
+        <p className="scanner-hint" role="status">{state === "on" ? note ?? "책 뒷면 바코드를 비춰 주세요" : "카메라를 켜는 중"}</p>
+      )}
+      {state === "on" && torch && (
+        <button
+          type="button"
+          className="scanner-torch"
+          aria-pressed={torch.on}
+          onClick={async () => {
+            const on = !torch.on;
+            try {
+              await torch.track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] });
+              setTorch({ ...torch, on });
+            } catch {
+              setTorch(null);
+            }
+          }}
+        >
+          손전등
+        </button>
       )}
     </div>
   );

@@ -11,6 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check": "node scripts/check.mjs",
     "preview:html": "node scripts/preview/build.mjs",
+    "books:check": "node scripts/books-check.mjs",
     "build:site": "node scripts/site/build.mjs"
   },
   "dependencies": {

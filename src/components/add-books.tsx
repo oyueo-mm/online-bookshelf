@@ -2,19 +2,34 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { findBooks } from "@/lib/catalog/client";
-import { QUERY_MAX, type CatalogBook } from "@/lib/catalog/types";
-import { collect, DEFAULT_STATUS, findOnShelf, OWN, READING, removeBooks, toBook, type Collected, type Status } from "@/lib/collect";
+import { entryKey } from "@/lib/catalog/distinct";
+import { QUERY_MAX, type CatalogBook, type CatalogResult } from "@/lib/catalog/types";
+import {
+  collect,
+  DEFAULT_STATUS,
+  findOnShelf,
+  LIST_MAX,
+  OWN,
+  parseList,
+  READING,
+  removeBooks,
+  toBook,
+  type Collected,
+  type Entry,
+  type Status,
+} from "@/lib/collect";
 import { toIsbn13 } from "@/lib/isbn";
 import { lookOf } from "@/lib/look";
 import type { Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
 import { BookFace } from "./book-face";
+import { BookFields, readBookFields } from "./book-fields";
 import { Cover } from "./cover";
 import { Scanner } from "./scanner";
 
 const PAUSE_MS = 250;
 type Draft = { isbn: string | null; title: string };
-type Scan = { isbn: string; state: "looking" | "missing" | "error" | Collected["result"]; title?: string };
+type Scan = { isbn: string; state: "looking" | "missing" | "error" | Collected["result"]; title?: string; bookId?: string };
 
 const SCAN_TEXT: Record<Scan["state"], string> = {
   looking: "찾는 중",
@@ -45,34 +60,37 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
     tray.current?.scrollTo({ left: tray.current.scrollWidth, behavior: "smooth" });
   }, [mine.length]);
 
-  function add(entry: CatalogBook): Collected {
-    const book = toBook(entry, status, crypto.randomUUID());
-    let done: Collected = { result: "already", bookId: "" };
-    changeShelf((s) => {
-      const [next, result] = collect(s, book, sectionId);
-      done = result;
-      return next;
-    });
-    if (done.result === "added") setAdded((ids) => [...ids, done.bookId]);
+  function addAll(entries: Entry[]): Collected[] {
+    const books = entries.map((entry) => toBook(entry, status, crypto.randomUUID()));
+    const done: Collected[] = [];
+    changeShelf((s) =>
+      books.reduce((now, book) => {
+        const [next, result] = collect(now, book, sectionId);
+        done.push(result);
+        return next;
+      }, s),
+    );
+    setAdded((ids) => [...ids, ...done.filter((d) => d.result === "added").map((d) => d.bookId)]);
     return done;
   }
+  const add = (entry: Entry) => addAll([entry])[0];
 
   async function scan(isbn: string) {
-    const show = (state: Scan["state"], title?: string) =>
-      setScans((list) =>
-        list.some((s) => s.isbn === isbn)
-          ? list.map((s) => (s.isbn === isbn ? { isbn, state, title } : s))
-          : [{ isbn, state, title }, ...list],
-      );
+    const show = (state: Scan["state"], title?: string, bookId?: string) =>
+      setScans((list) => list.map((s) => (s.isbn === isbn ? { isbn, state, title, bookId } : s)));
+    const put = (entry: Entry) => {
+      const { result, bookId } = add(entry);
+      show(result, entry.title, bookId);
+    };
     // 다시 비춘 책은 맨 위로 올린다
     setScans((list) => [{ isbn, state: "looking" }, ...list.filter((s) => s.isbn !== isbn)]);
     navigator.vibrate?.(40);
     // 직접 적어 담은 책은 책 정보에 없어도 책장에 있다
     const have = Object.values(shelf.books).find((b) => b.isbn === isbn);
-    if (have) return show(add({ ...have, publisher: null }).result, have.title);
+    if (have) return put(have);
     try {
       const { books } = await findBooks(isbn);
-      if (books[0]) show(add(books[0]).result, books[0].title);
+      if (books[0]) put(books[0]);
       else show("missing");
     } catch {
       show("error");
@@ -161,6 +179,19 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
                       <strong>{s.title ?? s.isbn}</strong>
                       <span>{SCAN_TEXT[s.state]}</span>
                     </p>
+                    {s.state === "added" && s.bookId && shelf.books[s.bookId] && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        aria-label={`${s.title} 도로 빼기`}
+                        onClick={() => {
+                          changeShelf((now) => removeBooks(now, [s.bookId!]));
+                          setScans((list) => list.filter((other) => other !== s));
+                        }}
+                      >
+                        빼기
+                      </button>
+                    )}
                     {s.state === "missing" && (
                       <button type="button" className="secondary" onClick={() => setDraft({ isbn: s.isbn, title: "" })}>
                         직접 적기
@@ -179,11 +210,14 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
           {draft && (
             <WriteForm
               draft={draft}
-              onCancel={() => setDraft(null)}
+              onClose={() => setDraft(null)}
+              onList={addAll}
               onSubmit={(entry) => {
-                const { result } = add(entry);
+                const { result, bookId } = add(entry);
                 if (entry.isbn)
-                  setScans((list) => list.map((s) => (s.isbn === entry.isbn ? { ...s, state: result, title: entry.title } : s)));
+                  setScans((list) =>
+                    list.map((s) => (s.isbn === entry.isbn ? { isbn: s.isbn, state: result, title: entry.title, bookId } : s)),
+                  );
                 setDraft(null);
               }}
             />
@@ -211,7 +245,21 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
   );
 }
 
-type Found = { query: string; sample: boolean; books: CatalogBook[] } | { query: string; failed: true };
+type Found = ({ query: string; page: number } & CatalogResult) | { query: string; failed: true };
+
+/** 검색 결과의 표지. 받은 그림은 저장하지 않고, 없거나 안 열리면 직접 그린 표지를 보여 준다. */
+function FoundCover({ entry }: { entry: CatalogBook }) {
+  const [broken, setBroken] = useState(false);
+  if (entry.thumbnail && !broken) {
+    return (
+      // 외부 그림을 우리 서버에 저장하지 않으려고 next/image를 쓰지 않는다
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={entry.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+    );
+  }
+  const book = toBook(entry, DEFAULT_STATUS, "preview");
+  return <Cover book={book} look={lookOf(book)} />;
+}
 
 function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
   shelf: Shelf;
@@ -224,6 +272,7 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
   const [text, setText] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const query = text.trim();
 
   useEffect(() => {
@@ -231,8 +280,8 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
     const stop = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const result = await findBooks(query, stop.signal);
-        if (!stop.signal.aborted) setFound({ query, ...result });
+        const result = await findBooks(query, 1, stop.signal);
+        if (!stop.signal.aborted) setFound({ query, page: 1, ...result });
       } catch {
         if (!stop.signal.aborted) setFound({ query, failed: true });
       }
@@ -242,6 +291,21 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
       stop.abort();
     };
   }, [query, attempt]);
+
+  async function loadMore(from: Extract<Found, CatalogResult>) {
+    setLoadingMore(true);
+    try {
+      const next = await findBooks(from.query, from.page + 1);
+      const had = new Set(from.books.map(entryKey));
+      const books = [...from.books, ...next.books.filter((b) => !had.has(entryKey(b)))];
+      // 기다리는 사이에 검색어가 바뀌었으면 버린다
+      setFound((now) => (now === from ? { ...from, page: from.page + 1, books, more: next.more } : now));
+    } catch {
+      // 단추가 그대로 남아 다시 누를 수 있다
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   // 다음 결과가 올 때까지 앞 결과를 그대로 두어 화면이 깜빡이지 않게 한다
   const books = query && found && !("failed" in found) ? found.books : [];
@@ -268,15 +332,14 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
           const have = findOnShelf(shelf, entry);
           const isMine = have !== null && mine.includes(have.id);
           const canBuy = have?.own === "wish" && own === "owned" && !isMine;
-          const preview = toBook(entry, DEFAULT_STATUS, "preview");
           return (
-            <li key={entry.isbn ?? `${entry.title}|${entry.author}|${entry.publisher}`}>
+            <li key={entryKey(entry)}>
               <span aria-hidden="true">
-                <Cover book={preview} look={lookOf(preview)} />
+                <FoundCover entry={entry} />
               </span>
               <p>
                 <strong>{entry.title}</strong>
-                <span>{[entry.author, entry.publisher, entry.pages && `${entry.pages}쪽`].filter(Boolean).join(" · ")}</span>
+                <span>{[entry.author, entry.publisher, entry.year, entry.pages && `${entry.pages}쪽`].filter(Boolean).join(" · ")}</span>
               </p>
               {isMine ? (
                 <button type="button" className="secondary" aria-label={`${entry.title} 도로 빼기`} onClick={() => onRemove(have.id)}>
@@ -299,7 +362,19 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
         })}
       </ul>
       <div className="search-note" role="status">
-        {!query && <p>담기를 눌러도 이 화면은 그대로예요. 이어서 찾아 담으세요.</p>}
+        {!query && (
+          <>
+            <p>담기를 눌러도 이 화면은 그대로예요. 이어서 찾아 담으세요.</p>
+            <button type="button" className="secondary" onClick={() => onWrite("")}>
+              직접 적거나 목록 붙여넣기
+            </button>
+          </>
+        )}
+        {settled && !("failed" in found) && found.more && (
+          <button type="button" className="secondary" disabled={loadingMore} onClick={() => loadMore(found)}>
+            {loadingMore ? "가져오는 중" : "결과 더 보기"}
+          </button>
+        )}
         {settled && "failed" in found && (
           <>
             <p>지금은 책 정보를 가져올 수 없어요.</p>
@@ -356,42 +431,99 @@ function IsbnForm({ onSubmit }: { onSubmit: (isbn: string) => void }) {
   );
 }
 
-function WriteForm({ draft, onSubmit, onCancel }: {
+function WriteForm({ draft, onSubmit, onList, onClose }: {
   draft: Draft;
-  onSubmit: (entry: CatalogBook) => void;
-  onCancel: () => void;
+  onSubmit: (entry: Entry) => void;
+  onList: (entries: Entry[]) => Collected[];
+  onClose: () => void;
 }) {
+  const [many, setMany] = useState(false);
+  return (
+    <div className="write">
+      {draft.isbn ? (
+        <p>ISBN {draft.isbn}</p>
+      ) : (
+        <div className="choice" role="group" aria-label="적는 방법">
+          <button type="button" aria-pressed={!many} onClick={() => setMany(false)}>
+            한 권
+          </button>
+          <button type="button" aria-pressed={many} onClick={() => setMany(true)}>
+            여러 권
+          </button>
+        </div>
+      )}
+      {many ? <ListForm onList={onList} onClose={onClose} /> : <OneForm draft={draft} onSubmit={onSubmit} onClose={onClose} />}
+    </div>
+  );
+}
+
+function OneForm({ draft, onSubmit, onClose }: { draft: Draft; onSubmit: (entry: Entry) => void; onClose: () => void }) {
   return (
     <form
       className="write-form"
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const text = (name: string) => String(data.get(name)).trim();
-        if (!text("title")) return;
-        onSubmit({
-          isbn: draft.isbn,
-          title: text("title"),
-          author: text("author"),
-          publisher: null,
-          pages: Number(text("pages")) || null,
-          color: null,
-        });
+        const fields = readBookFields(e.currentTarget);
+        if (fields) onSubmit({ isbn: draft.isbn, color: null, ...fields });
       }}
     >
-      {draft.isbn && <p>ISBN {draft.isbn}</p>}
-      <label htmlFor="write-title">제목</label>
-      <input id="write-title" name="title" className="field" defaultValue={draft.title} maxLength={100} required autoFocus autoComplete="off" />
-      <label htmlFor="write-author">저자</label>
-      <input id="write-author" name="author" className="field" maxLength={60} autoComplete="off" />
-      <label htmlFor="write-pages">쪽수 (책등 두께가 돼요)</label>
-      <input id="write-pages" name="pages" type="number" className="field" min={1} max={9999} inputMode="numeric" />
+      <BookFields id="write" title={draft.title} author="" pages={null} autoFocus />
       <div className="write-actions">
-        <button type="button" className="secondary" onClick={onCancel}>
+        <button type="button" className="secondary" onClick={onClose}>
           취소
         </button>
         <button type="submit" className="primary">
           담기
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ListForm({ onList, onClose }: { onList: (entries: Entry[]) => Collected[]; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const entries = parseList(text);
+  return (
+    <form
+      className="write-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!entries.length) return;
+        const results = onList(entries);
+        const count = (kind: Collected["result"]) => results.filter((r) => r.result === kind).length;
+        setDone(
+          [
+            count("added") > 0 && `${count("added")}권을 담았어요.`,
+            count("bought") > 0 && `찜한 ${count("bought")}권을 소장으로 바꿨어요.`,
+            count("already") > 0 && `${count("already")}권은 이미 책장에 있어요.`,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        );
+        setText("");
+      }}
+    >
+      <label htmlFor="write-list">한 줄에 한 권씩 적거나 붙여넣으세요. 저자와 쪽수는 /로 나눠 적어요.</label>
+      <textarea
+        id="write-list"
+        className="field"
+        rows={5}
+        placeholder={"데미안 / 헤르만 헤세 / 240\n어린 왕자"}
+        value={text}
+        autoFocus
+        onChange={(e) => {
+          setText(e.target.value);
+          setDone(null);
+        }}
+      />
+      <p role="status">{done ?? (entries.length === LIST_MAX ? `한 번에 ${LIST_MAX}권까지 담아요.` : "")}</p>
+      <div className="write-actions">
+        <button type="button" className="secondary" onClick={onClose}>
+          {done ? "검색으로" : "취소"}
+        </button>
+        <button type="submit" className="primary" disabled={!entries.length}>
+          {entries.length ? `${entries.length}권 담기` : "담기"}
         </button>
       </div>
     </form>
