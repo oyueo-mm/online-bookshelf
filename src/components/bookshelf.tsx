@@ -16,7 +16,7 @@ import {
   type Section,
   type Shelf,
 } from "@/lib/shelf";
-import { changeShelf, saveShelf, useShelf } from "@/lib/store";
+import { changeShelf, latestShelf, saveShelf, useKept, useShelf } from "@/lib/store";
 import { AddBooks } from "./add-books";
 import { BackupDialog } from "./backup-dialog";
 import { BookDialog } from "./book-dialog";
@@ -101,7 +101,9 @@ type Notice = { text: string; before: Shelf; after: Shelf; gone: string[]; photo
 
 /** 되돌릴 수 없게 된 뒤에야 뺀 책의 사진을 지운다. */
 function dropPhotos({ gone }: Notice) {
+  const { books } = latestShelf();
   for (const id of gone) {
+    if (Object.hasOwn(books, id)) continue;
     void removePhoto(id, "cover");
     void removePhoto(id, "spine");
   }
@@ -133,6 +135,13 @@ function useArrive(root: RefObject<HTMLDivElement | null>, adding: boolean) {
 
 export function Bookshelf() {
   const saved = useShelf();
+  const kept = useKept();
+  useEffect(() => {
+    if (kept) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [kept]);
   const { shelf, dragging, onPointerDown } = useBookDrag(saved);
   const [open, setOpen] = useState<string | null>(null);
   const photos = usePhotos();
@@ -157,10 +166,12 @@ export function Bookshelf() {
   // 그 뒤에 다른 것을 바꿨으면 되돌리기가 그 변경까지 지우므로 권하지 않는다
   const canUndo = notice?.after === saved;
   /** 책장을 바꾸고 잠시 되돌릴 수 있게 한다. */
-  const apply = (text: string, after: Shelf, gone: string[] = []) => {
+  const apply = (text: string, change: (shelf: Shelf) => Shelf, gone: string[] = []) => {
     if (notice) dropPhotos(notice);
+    const before = latestShelf();
+    const after = change(before);
     saveShelf(after);
-    setNotice({ text, before: saved, after, gone });
+    setNotice({ text, before, after, gone });
   };
 
   const openBackup = () => {
@@ -170,11 +181,11 @@ export function Bookshelf() {
     setBackingUp(true);
   };
   /** 사진과 책장을 함께 바꾼다. 하나라도 저장하지 못하면 둘 다 원래대로 둔다. */
-  const swap = async (next: Shelf, nextPhotos: PhotoRecord[], oldPhotos: PhotoRecord[]) => {
-    if (!(await replacePhotos(nextPhotos))) return false;
-    if (saveShelf(next)) return true;
-    saveShelf(saved);
-    await replacePhotos(oldPhotos);
+  const swap = async (next: Shelf, nextPhotos: PhotoRecord[]) => {
+    const before = latestShelf();
+    // 사진은 하나라도 못 넣으면 그대로 남으므로, 책장을 먼저 바꿔 보고 사진이 안 되면 책장만 되돌린다
+    if (saveShelf(next) && (await replacePhotos(nextPhotos))) return true;
+    saveShelf(before);
     return false;
   };
 
@@ -192,7 +203,7 @@ export function Bookshelf() {
   const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
   const onlySamples = samples.length > 0 && samples.length === Object.keys(saved.books).length;
   const clearSamples = () =>
-    apply("예시 책을 모두 뺐어요", removeSample(saved, SAMPLE_SHELF, crypto.randomUUID()), samples);
+    apply("예시 책을 모두 뺐어요", (s) => removeSample(s, SAMPLE_SHELF, crypto.randomUUID()), samples);
   // 고르는 사이에 다른 탭에서 사라진 책은 뺀다
   const chosen = [...(picked ?? [])].filter((id) => saved.books[id]);
   const toggle = (ids: string[], on: boolean) => {
@@ -201,7 +212,7 @@ export function Bookshelf() {
     setPicked(next);
   };
   const remove = (ids: string[]) =>
-    apply(ids.length > 1 ? `${ids.length}권을 뺐어요` : `‘${saved.books[ids[0]].title}’ 뺐어요`, removeBooks(saved, ids), ids);
+    apply(ids.length > 1 ? `${ids.length}권을 뺐어요` : `‘${saved.books[ids[0]].title}’ 뺐어요`, (s) => removeBooks(s, ids), ids);
 
   return (
     <main className="room" data-wood={room.wood}>
@@ -285,8 +296,8 @@ export function Bookshelf() {
                     canSort={section.bookIds.length > 1}
                     canUp={index > 0}
                     canDown={index < shelf.sections.length - 1}
-                    onSort={(order) => apply(`${ORDERS[order]}으로 정리했어요`, sortSection(saved, section.id, order, seenLook))}
-                    onMove={(by) => apply("칸을 옮겼어요", moveSection(saved, section.id, by))}
+                    onSort={(order) => apply(`${ORDERS[order]}으로 정리했어요`, (s) => sortSection(s, section.id, order, seenLook))}
+                    onMove={(by) => apply("칸을 옮겼어요", (s) => moveSection(s, section.id, by))}
                   />
                 </span>
               )}
@@ -357,6 +368,14 @@ export function Bookshelf() {
       </footer>
 
       <div className="dock">
+        {!kept && (
+          <div className="notice" role="alert">
+            이 브라우저에 저장하지 못하고 있어요. 닫기 전에 파일로 받아 두세요.
+            <button type="button" onClick={openBackup}>
+              책장 백업
+            </button>
+          </div>
+        )}
         {canUndo && (
           <div className="notice" role="status">
             {notice.text}
@@ -365,8 +384,10 @@ export function Bookshelf() {
               onClick={async () => {
                 const { before, after, photos: old, room: oldRoom } = notice;
                 setNotice(null);
+                // 재워 둔 사이에 다른 탭에서 바뀌었으면 그 변경을 지우지 않는다
+                if (latestShelf() !== after) return;
                 if (!old) saveShelf(before);
-                else if (!(await swap(before, old, []))) setNotice({ text: "되돌리지 못했어요", before, after, gone: [], photos: old, room: oldRoom });
+                else if (!(await swap(before, old))) setNotice({ text: "되돌리지 못했어요", before, after, gone: [], photos: old, room: oldRoom });
                 else if (oldRoom) changeRoom(oldRoom);
               }}
             >
@@ -378,9 +399,9 @@ export function Bookshelf() {
           <SelectBar
             books={chosen.map((id) => saved.books[id])}
             sections={saved.sections}
-            onStatus={(patch) => apply(`${chosen.length}권을 ‘${statusText(patch)}’으로 바꿨어요`, setStatus(saved, chosen, patch))}
+            onStatus={(patch) => apply(`${chosen.length}권을 ‘${statusText(patch)}’으로 바꿨어요`, (s) => setStatus(s, chosen, patch))}
             onMove={(to) =>
-              apply(`${chosen.length}권을 ‘${to.name}’ 칸으로 옮겼어요`, moveBooks(saved, chosen, to.id))
+              apply(`${chosen.length}권을 ‘${to.name}’ 칸으로 옮겼어요`, (s) => moveBooks(s, chosen, to.id))
             }
             onRemove={() => {
               remove(chosen);
@@ -403,7 +424,7 @@ export function Bookshelf() {
           room={room}
           onClose={() => setBackingUp(false)}
           onRestore={async (next, before) => {
-            if (!(await swap(next.shelf, next.photos, before))) return false;
+            if (!(await swap(next.shelf, next.photos))) return false;
             if (next.room) changeRoom(next.room);
             setNotice({ text: "백업을 불러왔어요", before: saved, after: next.shelf, gone: [], photos: before, room });
             return true;
@@ -411,7 +432,7 @@ export function Bookshelf() {
         />
       )}
       {adding && <AddBooks shelf={saved} onClose={() => setAdding(false)} />}
-      {open && (
+      {open && saved.books[open] && (
         <BookDialog
           shelf={saved}
           bookId={open}

@@ -23,7 +23,8 @@
 .tidy select { width: 56px; min-height: 44px; padding: 0 20px 0 4px; appearance: none; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .tidy select option, .tidy select optgroup { background: var(--panel); color: var(--text); }
 .tidy::after { content: ""; position: absolute; right: 6px; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
-.room select.chip { appearance: none; font-size: 16px; text-align: center; }
+/* 고르는 상자는 가장 긴 칸 이름만큼 넓어져 옆 단추를 밀어내므로 너비를 정해 둔다 */
+.room select.chip { appearance: none; width: 84px; font-size: 16px; text-align: center; }
 
 /* 처음 온 사람에게 예시라고 알리고 바로 시작하게 한다 */
 .welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 0 4px; }

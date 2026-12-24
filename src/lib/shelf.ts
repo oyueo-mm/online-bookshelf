@@ -68,8 +68,9 @@ export function addSection(shelf: Shelf, id: string, name: string): Shelf {
   return { ...shelf, sections: [...shelf.sections, { id, name, bookIds: [] }] };
 }
 
-/** 책이 있는 칸은 지우지 않는다. */
+/** 책이 있는 칸과 하나 남은 칸은 지우지 않는다. */
 export function removeEmptySection(shelf: Shelf, sectionId: string): Shelf {
+  if (shelf.sections.length < 2) return shelf;
   return {
     ...shelf,
     sections: shelf.sections.filter((s) => s.id !== sectionId || s.bookIds.length > 0),
@@ -125,4 +126,42 @@ export function parseShelf(text: string | null): Shelf | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * 온전하지 않은 책장에서 읽을 수 있는 책과 칸을 모두 건진다. 틀린 값만 기본값으로 바꾼다.
+ * 건질 것이 없으면 null.
+ */
+export function rescueShelf(text: string): Shelf | null {
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(v)) return null;
+  const books: Record<string, Book> = {};
+  for (const [id, b] of Object.entries(isRecord(v.books) ? v.books : {})) {
+    if (!isRecord(b) || typeof b.title !== "string") continue;
+    const fixed = {
+      ...b,
+      id,
+      author: typeof b.author === "string" ? b.author : "",
+      pages: Number(b.pages) || null,
+      note: typeof b.note === "string" ? b.note : "",
+      faceOut: b.faceOut === true,
+    };
+    books[id] = fillBook((isBook({ ...fixed, color: b.color }) ? fixed : { ...fixed, color: null }) as Book);
+  }
+  const left = new Set(Object.keys(books));
+  const sections = (Array.isArray(v.sections) ? (v.sections as unknown[]) : []).flatMap((s): Section[] => {
+    if (!isRecord(s) || typeof s.id !== "string") return [];
+    const ids = Array.isArray(s.bookIds) ? (s.bookIds as unknown[]) : [];
+    // 두 칸에 적힌 책은 앞 칸에만 둔다
+    const bookIds = ids.filter((id): id is string => typeof id === "string" && left.delete(id));
+    return [{ id: s.id, name: typeof s.name === "string" ? s.name : "이름 없는 칸", bookIds }];
+  });
+  // 어느 칸에도 없는 책이 보이지 않는 채로 남지 않게 한다
+  if (left.size) sections.push({ id: `rescued-${sections.length}`, name: "되찾은 책", bookIds: [...left] });
+  return sections.length ? { books, sections } : null;
 }

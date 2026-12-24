@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrast, lookOf, spineWidth } from "./look";
 import { SAMPLE_SHELF } from "./sample";
-import { addSection, moveBook, parseShelf, removeEmptySection, renameSection, type Shelf } from "./shelf";
+import { addSection, moveBook, parseShelf, removeEmptySection, renameSection, rescueShelf, type Shelf } from "./shelf";
 
 const ids = (shelf: Shelf) => shelf.sections.map((s) => s.bookIds.join(""));
 const shelf: Shelf = {
@@ -42,6 +42,10 @@ describe("칸", () => {
     expect(removeEmptySection(shelf, "2").sections).toHaveLength(2);
     expect(removeEmptySection(addSection(shelf, "3", "새 칸"), "3").sections).toHaveLength(2);
   });
+  it("하나 남은 칸은 비어 있어도 지워지지 않는다", () => {
+    const one: Shelf = { books: {}, sections: [{ id: "1", name: "하나", bookIds: [] }] };
+    expect(removeEmptySection(one, "1")).toBe(one);
+  });
 });
 
 describe("저장된 책장 읽기", () => {
@@ -56,6 +60,27 @@ describe("저장된 책장 읽기", () => {
   it("깨진 값은 버린다", () => {
     for (const bad of [null, "", "{", "[]", '{"books":{},"sections":[{"id":"1","name":"","bookIds":["x"]}]}'])
       expect(parseShelf(bad)).toBeNull();
+  });
+});
+
+describe("온전하지 않은 책장 건지기", () => {
+  const rescue = (v: unknown) => rescueShelf(JSON.stringify(v));
+  it("틀린 값만 기본값으로 바꾸고 책은 모두 지킨다", () => {
+    const { a, b, c } = shelf.books;
+    const got = rescue({
+      books: { a: { ...a, pages: "320", note: "한마디" }, b: { ...b, color: "red" }, c: { ...c, color: "#123456" }, x: 3 },
+      sections: [{ id: "1", name: "하나", bookIds: ["a", "없는책", "b", "a"] }, null, { id: "2", bookIds: ["b"] }],
+    })!;
+    expect(got.books).toEqual({ a: { ...a, pages: 320, note: "한마디" }, b, c: { ...c, color: "#123456" } });
+    // 어느 칸에도 없던 c도 보이는 곳에 꽂힌다
+    expect(ids(got)).toEqual(["ab", "", "c"]);
+    expect(parseShelf(JSON.stringify(got))).toEqual(got);
+  });
+  it("온전한 책장은 그대로 읽는다", () => {
+    expect(rescue(SAMPLE_SHELF)).toEqual(SAMPLE_SHELF);
+  });
+  it("건질 것이 없으면 null이다", () => {
+    for (const bad of ["", "{", "[]", "3", "{}"]) expect(rescueShelf(bad)).toBeNull();
   });
 });
 

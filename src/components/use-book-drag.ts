@@ -103,7 +103,9 @@ export function useBookDrag(shelf: Shelf) {
       stop.current = null;
       if (!ghost) return;
       ghost.remove();
-      if (save && draft !== shelf) changeShelf(() => draft);
+      const spot = draft.sections.find((s) => s.bookIds.includes(bookId));
+      // 끄는 사이에 다른 탭에서 바뀐 것까지 덮어쓰지 않도록 이 책의 자리만 옮긴다
+      if (save && spot && draft !== shelf) changeShelf((s) => moveBook(s, bookId, spot.id, spot.bookIds.indexOf(bookId)));
       setDrag(null);
       // 놓는 순간의 클릭이 책을 여는 것을 막는다
       const block = (ev: Event) => {
