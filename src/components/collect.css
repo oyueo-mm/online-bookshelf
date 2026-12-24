@@ -1,0 +1,204 @@
+/* 책 담기, 책 상태, 여러 권 선택 */
+.room { --act: light-dark(#2a48a5, #9db4ff); --act-ink: light-dark(#ffffff, #16182a); padding-bottom: 120px; }
+.room .primary, .room .secondary {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--act);
+  border-radius: 10px;
+  font-weight: 600;
+}
+.room .primary { background: var(--act); color: var(--act-ink); }
+.room .secondary { border-color: var(--line); background: var(--panel); }
+.room button:disabled { opacity: 0.45; cursor: default; }
+.room .field {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 17px;
+}
+.room-head { flex-wrap: wrap; row-gap: 0; }
+.room-head .quiet { margin-left: auto; font-size: 14px; }
+
+/* 하나만 고르는 단추 묶음 */
+.choice { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.choice button { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; font-size: 15px; white-space: nowrap; }
+.choice button + button { border-left: 1px solid var(--line); }
+.choice button[aria-pressed="true"] { background: var(--act); color: var(--act-ink); font-weight: 700; }
+.choice button:focus-visible { outline-offset: -3px; }
+.status-choice { display: grid; grid-template-columns: 2fr 3fr; gap: 8px; }
+.book-info .status-choice { margin-bottom: 14px; }
+
+/* 책장에서 보이는 상태. 찜은 아직 비어 있는 자리처럼, 읽는 중은 책갈피, 읽음은 선반의 금색 점 */
+.row > li { position: relative; }
+.row > [data-own="wish"] .spine, .row > [data-own="wish"] .cover { opacity: 0.42; filter: saturate(0.6); }
+.row > [data-own="wish"] .book { outline: 2px dashed light-dark(#5f616a, #aaa5b1); outline-offset: -2px; border-radius: 2px; }
+.row > [data-reading="reading"] .book { position: relative; }
+.row > [data-reading="reading"] .book::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(-9 * var(--u));
+  right: calc(5 * var(--u));
+  width: calc(9 * var(--u));
+  height: calc(27 * var(--u));
+  background: #e0392b;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.row > [data-reading="read"]::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--board) / 2 - 3px);
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  translate: -50%;
+  border-radius: 50%;
+  background: #ffe08a;
+  box-shadow: 0 0 0 1.5px #5b3c12;
+}
+
+/* 여러 권 선택 */
+.bookcase[data-picking] .book { transition: transform 0.12s ease-out; }
+.bookcase[data-picking] .book[aria-pressed="false"] { filter: brightness(0.72); }
+.bookcase[data-picking] .book[aria-pressed="true"] { transform: translateY(calc(-8 * var(--u))); }
+.bookcase[data-picking] .book[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  z-index: 2;
+  bottom: 5px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  translate: -50%;
+  border-radius: 50%;
+  background: #2a48a5;
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.room:has([data-picking]) { padding-bottom: 260px; }
+
+/* 화면 아래에 떠 있는 자리: 알림, 담기 단추, 선택 도구 */
+.dock {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 12px max(16px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.dock > * { pointer-events: auto; }
+.room .add-books-open { min-height: 52px; padding: 0 30px; border-radius: 26px; box-shadow: 0 8px 22px rgb(0 0 0 / 0.35); font-size: 17px; }
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  padding: 2px 18px;
+  border-radius: 12px;
+  background: light-dark(#202126, #f0edf2);
+  color: light-dark(#ffffff, #1d1b22);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+  word-break: keep-all;
+}
+.notice button { flex: none; min-height: 44px; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 3px; }
+.select-bar {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
+}
+.select-head, .select-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.select-head p { font-weight: 600; }
+.select-foot select { flex: 1; min-width: 0; }
+.select-foot select, .add-target select {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+.select-foot select:disabled { opacity: 0.45; }
+
+/* 책 담기 화면 */
+.add-dialog { height: 100dvh; max-height: 100dvh; border-radius: 0; overflow: hidden; }
+.add-panel { display: flex; flex-direction: column; height: 100%; }
+.add-head { position: relative; display: grid; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+.add-head h2 { font-size: 20px; font-weight: 700; line-height: 32px; }
+.add-target { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; }
+.add-target select { width: 100%; text-overflow: ellipsis; }
+.add-body { flex: 1; min-height: 0; padding: 14px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.found li, .scans li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.found { --u: 0.4px; }
+.found li > p, .scans li > p { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.found strong, .scans strong { display: block; line-height: 1.35; }
+.found p span, .scans p span { color: var(--soft); font-size: 14px; }
+.found .have { flex: none; color: var(--soft); font-size: 14px; }
+.search-note { display: grid; justify-items: start; gap: 10px; padding: 14px 0; color: var(--soft); font-size: 14px; word-break: keep-all; }
+.search-note button { color: var(--text); font-size: 15px; }
+
+.scanner { position: relative; height: min(28dvh, 300px); overflow: hidden; border-radius: 14px; background: #101014; color: #fff; }
+.scanner video { width: 100%; height: 100%; object-fit: cover; }
+.scanner:not([data-state="on"]) video { visibility: hidden; }
+.scanner[data-state="on"]::after {
+  content: "";
+  position: absolute;
+  inset: 12% 12% 26%;
+  border: 3px solid rgb(255 255 255 / 0.9);
+  border-radius: 14px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.28);
+}
+.scanner-hint { position: absolute; z-index: 1; inset: auto 12px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-weight: 600; text-shadow: 0 1px 4px #000; }
+.scanner-problem { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; word-break: keep-all; }
+.scanner-problem button { min-height: 44px; padding: 0 16px; border: 1px solid #fff; border-radius: 10px; }
+.isbn-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 4px; }
+.isbn-form .field { flex: 1; }
+.isbn-form button { min-height: 48px; }
+.isbn-form p { width: 100%; color: light-dark(#b3261e, #ffb4ab); font-size: 14px; }
+.scans li[data-state="added"] span, .scans li[data-state="bought"] span { color: light-dark(#17663f, #7fd8a6); font-weight: 600; }
+.write-form { display: grid; gap: 6px; }
+.write-form label { margin-top: 8px; color: var(--soft); font-size: 14px; }
+.write-form p { color: var(--soft); }
+.write-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 16px; }
+
+.add-foot { display: grid; gap: 10px; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+/* 담은 책이 작은 선반에 차례로 꽂힌다 */
+.tray {
+  --u: 0.38px;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 84px;
+  padding: 0 6px;
+  overflow-x: auto;
+  border-bottom: 7px solid var(--ply);
+  background: var(--inside);
+}
+.tray li { flex: none; animation: drop 0.3s cubic-bezier(.3, 1.3, .5, 1); }
+.tray li > span { display: block; }
+.tray [data-own="wish"] { opacity: 0.5; }
+@keyframes drop { from { transform: translateY(-36px); opacity: 0; } }
+@media (min-width: 700px) {
+  .add-dialog { width: 620px; height: min(820px, 92dvh); border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tray li { animation: none; }
+}

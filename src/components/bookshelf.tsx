@@ -1,0 +1,329 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { sortByColor } from "@/lib/arrange";
+import { moveBooks, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
+import { removePhoto, usePhotos } from "@/lib/photos";
+import { SAMPLE_SHELF } from "@/lib/sample";
+import {
+  addSection,
+  NAME_MAX,
+  removeEmptySection,
+  renameSection,
+  type Section,
+  type Shelf,
+} from "@/lib/shelf";
+import { changeShelf, saveShelf, useShelf } from "@/lib/store";
+import { AddBooks } from "./add-books";
+import { BookDialog } from "./book-dialog";
+import { BookFace, lookWith } from "./book-face";
+import { SelectBar } from "./select-bar";
+import { statusText } from "./status-choice";
+import { useBookDrag } from "./use-book-drag";
+
+function SectionName({ section }: { section: Section }) {
+  const [editing, setEditing] = useState(false);
+  if (!editing) {
+    return (
+      <h2>
+        <button type="button" className="name" onClick={() => setEditing(true)} aria-label={`${section.name}, 칸 이름 바꾸기`}>
+          {section.name}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16ZM13 7l4 4" />
+          </svg>
+        </button>
+      </h2>
+    );
+  }
+  return (
+    <input
+      id={`name-${section.id}`}
+      className="name-input"
+      aria-label="칸 이름"
+      defaultValue={section.name}
+      maxLength={NAME_MAX}
+      autoFocus
+      onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => {
+        // 한글을 조합하는 중의 Enter는 글자 확정이다
+        if (e.nativeEvent.isComposing) return;
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.currentTarget.value = section.name;
+          e.currentTarget.blur();
+        }
+      }}
+      onBlur={(e) => {
+        const name = e.target.value;
+        changeShelf((s) => renameSection(s, section.id, name));
+        setEditing(false);
+      }}
+    />
+  );
+}
+
+/** 순서가 바뀐 책이 새 자리로 미끄러지게 한다. */
+function useSlide(shelf: Shelf, active: boolean) {
+  const root = useRef<HTMLDivElement>(null);
+  const spots = useRef(new Map<string, { list: string; x: number; y: number }>());
+  useLayoutEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next: typeof spots.current = new Map();
+    root.current?.querySelectorAll<HTMLElement>("[data-book]").forEach((el) => {
+      const list = el.closest<HTMLElement>("[data-section]")!.dataset.section!;
+      const now = { list, x: el.offsetLeft, y: el.offsetTop };
+      const old = spots.current.get(el.dataset.book!);
+      next.set(el.dataset.book!, now);
+      if (!active || still || !old || old.list !== list) return;
+      if (old.x === now.x && old.y === now.y) return;
+      el.animate(
+        [{ transform: `translate(${old.x - now.x}px, ${old.y - now.y}px)` }, { transform: "none" }],
+        { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" },
+      );
+    });
+    spots.current = next;
+  }, [shelf, active]);
+  return root;
+}
+
+type Notice = { text: string; before: Shelf; after: Shelf; gone: string[] };
+
+/** 되돌릴 수 없게 된 뒤에야 뺀 책의 사진을 지운다. */
+function dropPhotos({ gone }: Notice) {
+  for (const id of gone) {
+    void removePhoto(id, "cover");
+    void removePhoto(id, "spine");
+  }
+}
+
+/** 담기 화면을 닫으면 그동안 담은 책으로 가서 위에서 내려 꽂히는 모습을 보여 준다. */
+function useArrive(root: RefObject<HTMLDivElement | null>, adding: boolean) {
+  const before = useRef<Set<string> | null>(null);
+  useLayoutEffect(() => {
+    const books = [...(root.current?.querySelectorAll<HTMLElement>("[data-book]") ?? [])];
+    if (adding) {
+      before.current = new Set(books.map((el) => el.dataset.book!));
+      return;
+    }
+    const old = before.current;
+    before.current = null;
+    const fresh = old ? books.filter((el) => !old.has(el.dataset.book!)) : [];
+    if (!fresh.length) return;
+    fresh[0].scrollIntoView({ block: "center" });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    fresh.forEach((el, i) =>
+      el.animate(
+        [{ transform: "translateY(-46px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 320, delay: Math.min(i, 12) * 70, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "backwards" },
+      ),
+    );
+  }, [root, adding]);
+}
+
+export function Bookshelf() {
+  const saved = useShelf();
+  const { shelf, dragging, onPointerDown } = useBookDrag(saved);
+  const [open, setOpen] = useState<string | null>(null);
+  const photos = usePhotos();
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => {
+      dropPhotos(notice);
+      setNotice(null);
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  // 그 뒤에 다른 것을 바꿨으면 되돌리기가 그 변경까지 지우므로 권하지 않는다
+  const canUndo = notice?.after === saved;
+  /** 책장을 바꾸고 잠시 되돌릴 수 있게 한다. */
+  const apply = (text: string, after: Shelf, gone: string[] = []) => {
+    if (notice) dropPhotos(notice);
+    saveShelf(after);
+    setNotice({ text, before: saved, after, gone });
+  };
+
+  const root = useSlide(shelf, dragging !== null || canUndo);
+  useArrive(root, adding);
+  const count = tally(shelf);
+  const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
+  // 고르는 사이에 다른 탭에서 사라진 책은 뺀다
+  const chosen = [...(picked ?? [])].filter((id) => saved.books[id]);
+  const toggle = (ids: string[], on: boolean) => {
+    const next = new Set(chosen);
+    for (const id of ids) if (on) next.add(id); else next.delete(id);
+    setPicked(next);
+  };
+  const remove = (ids: string[]) =>
+    apply(ids.length > 1 ? `${ids.length}권을 뺐어요` : `‘${saved.books[ids[0]].title}’ 뺐어요`, removeBooks(saved, ids), ids);
+
+  return (
+    <main className="room">
+      <header className="room-head">
+        <h1>내 책장</h1>
+        <p>
+          {count.owned}권
+          {count.read > 0 && ` · 읽음 ${count.read}`}
+          {count.wish > 0 && ` · 찜 ${count.wish}`}
+        </p>
+        {!picked && count.owned + count.wish > 0 && (
+          <button type="button" className="quiet" onClick={() => setPicked(new Set())}>
+            여러 권 선택
+          </button>
+        )}
+      </header>
+
+      <div
+        ref={root}
+        className="bookcase"
+        data-dragging={dragging !== null || undefined}
+        data-picking={picked !== null || undefined}
+      >
+        {shelf.sections.map((section) => (
+          <section key={section.id} aria-label={section.name}>
+            <div className="section-head">
+              <SectionName section={section} />
+              {section.bookIds.length === 0 && shelf.sections.length > 1 && !dragging ? (
+                <button type="button" className="quiet" onClick={() => changeShelf((s) => removeEmptySection(s, section.id))}>
+                  빈 칸 치우기
+                </button>
+              ) : picked && section.bookIds.length > 0 ? (
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-label={`${section.name}, 모두 ${section.bookIds.every((id) => picked.has(id)) ? "선택 풀기" : "선택"}`}
+                  onClick={() => toggle(section.bookIds, !section.bookIds.every((id) => picked.has(id)))}
+                >
+                  {section.bookIds.every((id) => picked.has(id)) ? "모두 풀기" : "모두 선택"}
+                </button>
+              ) : (
+                <span className="section-tools">
+                  {section.bookIds.length > 1 && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      aria-label={`${section.name}, 색깔순으로 정리`}
+                      onClick={() => {
+                        const after = sortByColor(saved, section.id, (id) => {
+                          const mine = photos.get(id);
+                          return mine?.spine?.color ?? lookWith(saved.books[id], mine).color;
+                        });
+                        apply("색깔순으로 정리했어요", after);
+                      }}
+                    >
+                      색깔순
+                    </button>
+                  )}
+                  {section.bookIds.length}권
+                </span>
+              )}
+            </div>
+            <ul className="row" data-section={section.id}>
+              {section.bookIds.map((id) => {
+                const book = shelf.books[id];
+                return (
+                  <li
+                    key={id}
+                    data-book={id}
+                    data-held={dragging === id || undefined}
+                    data-own={book.own}
+                    data-reading={book.reading}
+                  >
+                    <button
+                      type="button"
+                      className="book"
+                      aria-label={[book.title, book.author, statusText(book)].filter(Boolean).join(", ")}
+                      aria-pressed={picked ? picked.has(id) : undefined}
+                      onPointerDown={(e) => !picked && onPointerDown(e, id)}
+                      onContextMenu={(e) => e.preventDefault()}
+                      onDragStart={(e) => e.preventDefault()}
+                      onClick={() => (picked ? toggle([id], !picked.has(id)) : setOpen(id))}
+                    >
+                      <BookFace book={book} photos={photos.get(id)} />
+                    </button>
+                  </li>
+                );
+              })}
+              {section.bookIds.length === 0 && <li className="empty">{samples.length + count.owned + count.wish > 0 ? "책을 담거나 이 칸으로 옮겨 보세요" : "첫 책을 담아 보세요"}</li>}
+            </ul>
+          </section>
+        ))}
+        <button
+          type="button"
+          className="add-section"
+          onClick={() => changeShelf((s) => addSection(s, crypto.randomUUID(), "새 칸"))}
+        >
+          칸 추가
+        </button>
+      </div>
+
+      <footer className="room-foot">
+        <p>
+          책을 꾹 눌러 끌면 자리를 옮길 수 있어요.
+          {samples.length > 0 && " 처음부터 꽂혀 있던 책은 예시이고 쪽수, 한마디, 상태는 임의로 넣었어요."}
+        </p>
+        {samples.length > 0 && !picked && (
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => apply("예시 책을 모두 뺐어요", removeSample(saved, SAMPLE_SHELF, crypto.randomUUID()), samples)}
+          >
+            예시 책 모두 빼기
+          </button>
+        )}
+      </footer>
+
+      <div className="dock">
+        {canUndo && (
+          <div className="notice" role="status">
+            {notice.text}
+            <button
+              type="button"
+              onClick={() => {
+                saveShelf(notice.before);
+                setNotice(null);
+              }}
+            >
+              되돌리기
+            </button>
+          </div>
+        )}
+        {picked ? (
+          <SelectBar
+            books={chosen.map((id) => saved.books[id])}
+            sections={saved.sections}
+            onStatus={(patch) => apply(`${chosen.length}권을 ‘${statusText(patch)}’으로 바꿨어요`, setStatus(saved, chosen, patch))}
+            onMove={(to) =>
+              apply(`${chosen.length}권을 ‘${to.name}’ 칸으로 옮겼어요`, moveBooks(saved, chosen, to.id))
+            }
+            onRemove={() => {
+              remove(chosen);
+              setPicked(new Set());
+            }}
+            onDone={() => setPicked(null)}
+          />
+        ) : (
+          <button type="button" className="primary add-books-open" onClick={() => setAdding(true)}>
+            책 담기
+          </button>
+        )}
+      </div>
+
+      {adding && <AddBooks shelf={saved} onClose={() => setAdding(false)} />}
+      {open && (
+        <BookDialog
+          key={open}
+          shelf={saved}
+          bookId={open}
+          onClose={() => setOpen(null)}
+          onRemove={() => {
+            setOpen(null);
+            remove([open]);
+          }}
+        />
+      )}
+    </main>
+  );
+}

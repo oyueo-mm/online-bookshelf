@@ -1,0 +1,8 @@
+import { createRoot } from "react-dom/client";
+import { Bookshelf } from "@/components/bookshelf";
+import "tailwindcss/preflight.css";
+import "@/components/bookshelf.css";
+import "@/components/photos.css";
+import "@/components/collect.css";
+
+createRoot(document.getElementById("root")!).render(<Bookshelf />);
