@@ -5,6 +5,7 @@ import { setStatus } from "@/lib/collect";
 import { usePhotos } from "@/lib/photos";
 import { moveBook, NOTE_MAX, updateBook, type Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
+import { BookEdit } from "./book-fields";
 import { BookPhotos } from "./book-photos";
 import { BookStand } from "./book-stand";
 import { StatusChoice } from "./status-choice";
@@ -112,6 +113,7 @@ export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) 
               오른쪽으로
             </button>
           </div>
+          <BookEdit book={book} />
           <button type="button" className="quiet" onClick={onRemove}>
             책장에서 빼기
           </button>

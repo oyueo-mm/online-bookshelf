@@ -1,7 +1,3 @@
-import type { CatalogResult } from "./types";
+import { askBooks } from "./ask";
 
-export async function findBooks(query: string, signal?: AbortSignal): Promise<CatalogResult> {
-  const res = await fetch(`/api/books?q=${encodeURIComponent(query)}`, { signal });
-  if (!res.ok) throw new Error(`책 검색 실패 (${res.status})`);
-  return res.json();
-}
+export const findBooks = (query: string, page?: number, signal?: AbortSignal) => askBooks("", query, page, signal);

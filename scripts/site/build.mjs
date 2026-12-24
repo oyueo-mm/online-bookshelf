@@ -1,4 +1,4 @@
-// 서버 없이 도는 책장을 GitHub Pages용으로 만든다. 책 검색은 예시 자료에서만 된다.
+// 서버 없이 도는 책장을 GitHub Pages용으로 만든다. VITE_BOOK_API_URL을 주면 그 서버에서 책을 찾는다.
 //   npm run build:site  →  site/
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
@@ -11,7 +11,7 @@ await build({
   base: "./",
   resolve: {
     alias: {
-      "@/lib/catalog/client": at("../preview/client.ts"),
+      "@/lib/catalog/client": at("client.ts"),
       "@/lib/barcode-reader": at("barcode-reader.ts"),
       "@": at("../../src"),
     },

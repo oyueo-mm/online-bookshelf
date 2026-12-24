@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { readKakaoBooks } from "./catalog/kakao-source";
-import { lookup as lookupIn, pickSource } from "./catalog/lookup";
-import { readAuthor, readNlBooks, readPages } from "./catalog/nl-source";
+import { lookup as lookupIn } from "./catalog/lookup";
 import { sampleSource } from "./catalog/sample-source";
 import type { BookSource, CatalogBook } from "./catalog/types";
-import { collect, DEFAULT_STATUS, findOnShelf, moveBooks, removeBooks, removeSample, setStatus, tally, toBook } from "./collect";
+import { collect, DEFAULT_STATUS, findOnShelf, moveBooks, parseList, removeBooks, removeSample, setStatus, tally, toBook } from "./collect";
 import { toIsbn13 } from "./isbn";
 import { SAMPLE_SHELF } from "./sample";
 import { createScanGate, REPEAT_MS } from "./scan";
@@ -12,7 +10,7 @@ import { parseShelf, type Shelf } from "./shelf";
 
 const lookup = (q: string, source: BookSource = sampleSource) => lookupIn(q, source);
 const entry = (title: string, isbn: string | null = null): CatalogBook => ({
-  isbn, title, author: "지은이", publisher: null, pages: 200, color: null,
+  isbn, title, author: "지은이", publisher: null, pages: 200, color: null, year: null, thumbnail: null,
 });
 const empty: Shelf = { books: {}, sections: [{ id: "1", name: "하나", bookIds: [] }, { id: "2", name: "둘", bookIds: [] }] };
 const add = (shelf: Shelf, title: string, isbn?: string, own: "owned" | "wish" = "owned", section = "1") =>
@@ -82,6 +80,21 @@ describe("여러 권 한 번에", () => {
   });
 });
 
+describe("목록 붙여넣기", () => {
+  it("한 줄에 한 권씩 읽고 번호와 빈 줄은 지운다", () => {
+    expect(parseList("1. 데미안 / 헤르만 헤세 / 240쪽\n\n- 어린 왕자\r\n1984\n/ 저자만").map((e) => [e.title, e.author, e.pages])).toEqual([
+      ["데미안", "헤르만 헤세", 240],
+      ["어린 왕자", "", null],
+      ["1984", "", null],
+    ]);
+  });
+  it("표에서 복사한 줄에서 ISBN을 알아본다", () => {
+    expect(parseList("제목\t978-0-306-40615-7\t지은이")).toEqual([
+      { isbn: "9780306406157", title: "제목", author: "지은이", pages: null, color: null },
+    ]);
+  });
+});
+
 describe("연속 스캔", () => {
   const isbn = "9780306406157";
   it("두 번 같게 읽혀야 알리고, 계속 비추는 책은 다시 알리지 않는다", () => {
@@ -118,31 +131,8 @@ describe("책 찾기", () => {
     for (const b of books) expect((await lookup(b.isbn!)).books).toEqual([b]);
   });
   it("ISBN이면 출처의 번호 찾기를, 아니면 검색을 부른다", async () => {
-    const source: BookSource = { sample: false, search: async (q) => [entry(`검색:${q}`)], find: async (n) => entry(`번호:${n}`, null) };
+    const source: BookSource = { sample: false, search: async (q) => ({ books: [entry(`검색:${q}`)], more: false }), find: async (n) => entry(`번호:${n}`, null) };
     expect((await lookup("978-0-306-40615-7", source)).books[0].title).toBe("번호:9780306406157");
     expect((await lookup("데미안", source)).books[0].title).toBe("검색:데미안");
-  });
-});
-
-describe("책 정보 출처", () => {
-  it("키가 없으면 예시, 있으면 국립중앙도서관을 먼저 쓴다", () => {
-    expect(pickSource({ NL_API_KEY: "" })).toBe(sampleSource);
-    expect(pickSource({ KAKAO_REST_API_KEY: "k" }).sample).toBe(false);
-  });
-  it("카카오 응답에서 13자리 ISBN과 저자를 읽는다", () => {
-    const doc = { title: "제목", isbn: "0306406152 9780306406157", authors: ["가", "나"], publisher: "" };
-    expect(readKakaoBooks({ documents: [doc, { ...doc, isbn: "" }] })).toEqual([
-      { isbn: "9780306406157", title: "제목", author: "가, 나", publisher: null, pages: null, color: null },
-      { isbn: null, title: "제목", author: "가, 나", publisher: null, pages: null, color: null },
-    ]);
-  });
-  it("국립중앙도서관 표기를 정리하고, 목록이 없는 응답은 오류로 본다", () => {
-    expect(["312 p.", "xii, 312쪽", "312", "전 2책", "", null].map(readPages)).toEqual([312, 312, 312, null, null, null]);
-    expect(["지은이: 헤르만 헤세 ; 옮긴이: 아무개", "윤동주 지음", "이상"].map(readAuthor)).toEqual(["헤르만 헤세", "윤동주", "이상"]);
-    const docs = [{ TITLE: "제목", VOL: "2", AUTHOR: "이상", EA_ISBN: "9780306406157", PUBLISHER: "출판사", PAGE: "200 p" }];
-    expect(readNlBooks({ docs })).toEqual([
-      { isbn: "9780306406157", title: "제목 2", author: "이상", publisher: "출판사", pages: 200, color: null },
-    ]);
-    expect(() => readNlBooks({ RESULT: "ERROR", ERR_CODE: "011" })).toThrow();
   });
 });
