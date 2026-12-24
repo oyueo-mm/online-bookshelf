@@ -102,7 +102,7 @@ export function ShelfProp({ kind, room, sectionId }: { kind: PropKind; room: Roo
     const row = el.parentElement!;
     const fit = () => {
       const last = [...row.querySelectorAll<HTMLElement>("[data-book]")].at(-1);
-      const end = last ? last.offsetLeft + last.offsetWidth : row.clientWidth;
+      const end = last ? last.offsetLeft + last.offsetWidth : 0;
       el.style.visibility = el.offsetLeft - end >= 8 ? "" : "hidden";
     };
     fit();

@@ -1,6 +1,8 @@
 // 화면에 보이는 책장을 그림 파일로 옮겨 그린다. 자리와 글자는 화면에서 재고, 단추는 빼고 그린다.
 "use client";
 
+import { pickColumns } from "./columns";
+
 const WIDTH = 1080;
 /** 아이폰 사파리가 그릴 수 있는 캔버스 넓이 */
 const MAX_AREA = 16_000_000;
@@ -142,7 +144,7 @@ async function drawBook(pen: Pen, li: HTMLElement) {
     ctx.restore();
   }
   if (li.dataset.reading === "reading") {
-    const [x, y, w, h] = [at.x + at.w - 14, at.y - 9, 9, 27];
+    const [x, y, w, h] = [at.x + at.w - 14, at.y - 12, 9, 17];
     ctx.fillStyle = "#e0392b";
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -215,9 +217,11 @@ export async function shelfImage(sectionId: string | null, title: string, subtit
   const foot = 26;
   const frame = bookcase.offsetWidth;
   const border = parseFloat(getComputedStyle(bookcase).borderLeftWidth);
-  const height = sections.reduce((n, el) => n + el.getBoundingClientRect().height, 0) + foot;
-  const total = { w: frame + pad * 2, h: head + height + pad * 1.4 };
-  const scale = Math.min(WIDTH / total.w, Math.sqrt(MAX_AREA / (total.w * total.h)));
+  const heights = sections.map((el) => el.getBoundingClientRect().height);
+  const columns = pickColumns(heights, frame);
+  const tall = columns.map((ids) => ids.reduce((n, i) => n + heights[i], foot));
+  const total = { w: (frame + pad) * columns.length + pad, h: head + Math.max(...tall) + pad * 1.4 };
+  const scale = Math.min((WIDTH * Math.min(columns.length, 2)) / total.w, Math.sqrt(MAX_AREA / (total.w * total.h)));
 
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(total.w * scale);
@@ -257,32 +261,34 @@ export async function shelfImage(sectionId: string | null, title: string, subtit
     ctx.font = `400 15px ${font}`;
     ctx.fillText(subtitle, pad + 2, 61, frame - 4);
 
-    const wood = { x: pad, y: head, w: frame, h: height };
-    ctx.save();
-    ctx.shadowColor = `rgba(${DARK}, 0.4)`;
-    ctx.shadowBlur = 24 * scale;
-    ctx.shadowOffsetY = 8 * scale;
-    fill(pen, color("--ply"), wood);
-    ctx.restore();
     const grain = /url\("(.+)"\)/.exec(getComputedStyle(bookcase).getPropertyValue("--grain"));
     const texture = grain && (await load(grain[1]));
-    if (texture) {
+    for (const [c, ids] of columns.entries()) {
+      const wood = { x: pad + c * (frame + pad), y: head, w: frame, h: tall[c] };
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(wood.x, wood.y, wood.w, wood.h);
-      ctx.clip();
-      for (let y = wood.y; y < wood.y + wood.h; y += 320) ctx.drawImage(texture, wood.x, y, 960, 320);
+      ctx.shadowColor = `rgba(${DARK}, 0.4)`;
+      ctx.shadowBlur = 24 * scale;
+      ctx.shadowOffsetY = 8 * scale;
+      fill(pen, color("--ply"), wood);
       ctx.restore();
-    }
-    ctx.strokeStyle = color("--ply-dark");
-    ctx.lineWidth = 1;
-    ctx.strokeRect(wood.x - 0.5, wood.y - 0.5, wood.w + 1, wood.h + 1);
+      if (texture) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(wood.x, wood.y, wood.w, wood.h);
+        ctx.clip();
+        for (let y = wood.y; y < wood.y + wood.h; y += 320) ctx.drawImage(texture, wood.x, y, 960, 320);
+        ctx.restore();
+      }
+      ctx.strokeStyle = color("--ply-dark");
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wood.x - 0.5, wood.y - 0.5, wood.w + 1, wood.h + 1);
 
-    let top = head;
-    for (const section of sections) {
-      origin = section;
-      await drawSection(penAt(pad + border, top), section);
-      top += section.getBoundingClientRect().height;
+      let top = head;
+      for (const i of ids) {
+        origin = sections[i];
+        await drawSection(penAt(wood.x + border, top), sections[i]);
+        top += heights[i];
+      }
     }
   } finally {
     probe.remove();

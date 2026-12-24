@@ -44,10 +44,10 @@
   content: "";
   position: absolute;
   z-index: 1;
-  top: calc(-9 * var(--u));
+  top: calc(-12 * var(--u));
   right: calc(5 * var(--u));
   width: calc(9 * var(--u));
-  height: calc(27 * var(--u));
+  height: calc(17 * var(--u));
   background: #e0392b;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }

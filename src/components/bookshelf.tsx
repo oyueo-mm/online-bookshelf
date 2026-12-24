@@ -210,11 +210,13 @@ export function Bookshelf() {
         </div>
         {!picked && (
           <div className="head-tools">
-            <button type="button" className="chip icon-chip" aria-label="이미지로 저장" onClick={() => setPicturing(true)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" />
-              </svg>
-            </button>
+            {count.owned + count.wish > 0 && (
+              <button type="button" className="chip icon-chip" aria-label="이미지로 저장" onClick={() => setPicturing(true)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" />
+                </svg>
+              </button>
+            )}
             <button type="button" className="chip" onClick={() => setStyling(true)}>
               꾸미기
             </button>
@@ -296,7 +298,7 @@ export function Bookshelf() {
                 );
               })}
               {section.bookIds.length === 0 && <li className="empty">{samples.length + count.owned + count.wish > 0 ? "책을 담거나 이 칸으로 옮겨 보세요" : "첫 책을 담아 보세요"}</li>}
-              {room.showProps && section.bookIds.length > 0 && (
+              {room.showProps && (
                 <ShelfProp kind={propOf(room, section.id, index)} room={room} sectionId={section.id} />
               )}
             </ul>
