@@ -6,7 +6,7 @@ const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 /** 처음 연 뒤 곧바로 인터넷이 끊겨도 열리게 화면과 그 파일을 미리 받아 둔다. */
 async function prepare() {
   const cache = await caches.open(CACHE);
-  await cache.add("./");
+  await cache.add(new Request("./", { cache: "reload" }));
   const html = await (await cache.match("./")).text();
   await cache.addAll(html.match(/\.\/assets\/[^"]+/g) ?? []);
   await self.skipWaiting();
@@ -39,7 +39,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then(
+      // 배포 직후 10분 동안 브라우저가 옛 화면을 그대로 쓰지 않게 서버에 새것이 있는지 묻는다
+      fetch(request.url, { cache: "no-cache" }).then(
         async (response) => {
           if (response.ok) event.waitUntil(sweep(response.clone()));
           return keep(request, response);
