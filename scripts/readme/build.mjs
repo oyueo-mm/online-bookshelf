@@ -12,8 +12,8 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const OUT = at("../../docs/readme/");
 
 /** 휴대폰에서 따로 그리는 그림 */
-const NARROW = /^(hero|screens|spine|woods|h-.+)$/;
-const NAMES = ["hero", "button", "screens", "h-spine", "spine", "h-shelf", "card-face", "card-color", "card-status", "card-add", "woods", "h-next", "h-run"];
+const NARROW = /^(hero|screens|spine|out|woods|h-.+)$/;
+const NAMES = ["hero", "button", "screens", "h-spine", "spine", "h-out", "out", "h-shelf", "card-face", "card-color", "card-status", "card-add", "card-find", "card-image", "woods", "h-next", "h-run"];
 const only = process.argv.slice(2);
 
 const server = await createServer({
@@ -31,7 +31,7 @@ const server = await createServer({
 });
 await server.listen();
 const base = `http://localhost:${server.httpServer.address().port}`;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--lang=ko-KR"], env: { ...process.env, LANGUAGE: "ko" } });
 
 /** 예시 책이 꽂힌 실제 서비스 화면을 찍는다. */
 async function shoot(theme) {
@@ -51,6 +51,8 @@ async function shoot(theme) {
   await take("shelf");
   await page.getByRole("button", { name: /^이상한 나라의 앨리스/ }).click();
   await page.getByRole("dialog").waitFor();
+  await page.getByLabel("다 읽은 날").fill("2026-12-20");
+  await page.getByLabel("다 읽은 날").blur();
   await take("book");
   await open();
   await page.getByRole("button", { name: "책 담기" }).click();
@@ -60,6 +62,32 @@ async function shoot(theme) {
   await take("add");
   const box = await page.getByRole("searchbox").boundingBox();
   await take("found", { x: 0, y: box.y - 14, width: 390, height: 250 });
+  // 넓게 찍어 칩과 책이 한 그림에 들어오게 한다
+  await page.setViewportSize({ width: 520, height: 800 });
+  await open();
+  await page.getByRole("button", { name: /^읽음/ }).click();
+  const chip = await page.getByRole("button", { name: /^읽음/ }).boundingBox();
+  await take("find", { x: 0, y: chip.y - 14, width: 520, height: 324 });
+  await page.getByRole("button", { name: /^읽음/ }).click();
+  await page.getByRole("button", { name: "이미지로 저장" }).click();
+  const picture = page.getByAltText("저장할 책장 이미지");
+  for (const [name, label] of [["image-all", "책장 전체"], ["image-one", "아끼는 책"]]) {
+    const before = await picture.getAttribute("src", { timeout: 10_000 });
+    if (label !== "책장 전체") {
+      await page.getByLabel("저장할 곳").selectOption({ label });
+      await page.waitForFunction((old) => {
+        const now = document.querySelector('img[alt="저장할 책장 이미지"]')?.getAttribute("src");
+        return now && now !== old;
+      }, before);
+    }
+    const data = await picture.evaluate(async (img) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(await (await fetch(img.src)).blob());
+      await new Promise((done) => (reader.onload = done));
+      return reader.result;
+    });
+    shots[name] = Buffer.from(data.split(",")[1], "base64");
+  }
   await page.close();
   return shots;
 }
@@ -72,6 +100,20 @@ const CSS = {
   last: "@keyframes last{0%,30%,98%,100%{opacity:0}36%,91%{opacity:1}}.last{animation:last 7s infinite}",
   cycle: "@keyframes cycle{0%,30%{opacity:1}34%,96%{opacity:0}100%{opacity:1}}.cycle{animation:cycle 10.5s infinite backwards}.cycle+.cycle{opacity:0}",
 };
+
+/** 책이 도는 모습은 각도마다 찍은 그림을 넘겨서 만든다. 책등에서 표지로 돌았다가 다시 돌아간다. */
+function turn(i, n) {
+  const step = 1 / n; // 도는 데 쓰는 1초를 나눈 것(전체 8초)
+  const at = (sec) => `${((sec / 8) * 100).toFixed(2)}%`;
+  const go = 1 + i * step;
+  const back = 7 + (n - 1 - i) * step;
+  const shown =
+    i === n - 1 ? [[go, back + step]]
+    : i === 0 ? [[0, go + step], [back, 8]]
+    : [[go, go + step], [back, back + step]];
+  const frames = shown.flatMap(([from, to]) => [`${at(from)}{opacity:1}`, to < 8 ? `${at(to)}{opacity:0}` : ""]);
+  return `@keyframes t${i}{${i ? "0%{opacity:0}" : ""}${frames.join("")}}`;
+}
 
 /** 움직이는 것을 한 겹씩 떼어 찍고, 자리와 움직임을 적은 SVG 하나로 합친다. */
 async function draw(page, name, narrow, theme) {
@@ -117,17 +159,20 @@ async function draw(page, name, narrow, theme) {
   await root.evaluate((el) => (el.dataset.ground = ""));
   const parts = [await image(size)];
   await root.evaluate((el) => { delete el.dataset.ground; el.dataset.solo = ""; });
-  for (const [i, { layer, at = 0, dx, of, box }] of layers.entries()) {
+  for (const [i, { layer, dx, box, ...data }] of layers.entries()) {
+    const [at, of] = [Number(data.at ?? 0), Number(data.of)];
     await page.evaluate((i) => document.querySelectorAll("[data-layer]").forEach((el, n) => el.classList.toggle("solo", n === i)), i);
     const u = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#scene")).getPropertyValue("--u")));
     const style =
       layer === "drop" ? `animation-delay:${at}ms`
       : layer === "shift" ? `--dx:${(dx * u).toFixed(1)}px`
       : layer === "cycle" ? `animation-delay:${(at * 10.5) / of - (at ? 10.5 : 0)}s`
+      : layer === "turn" ? `animation:t${at} 8s step-end infinite${at < of - 1 ? ";opacity:0" : ""}`
       : "";
     parts.push(await image(inside(box), ` class="${layer}"${style && ` style="${style}"`}`));
   }
-  const css = [...new Set(layers.map((l) => l.layer))].map((l) => CSS[l]).join("");
+  const css = [...new Set(layers.map((l) => l.layer))].map((l) => CSS[l] ?? "").join("") +
+    layers.filter((l) => l.layer === "turn").map((l) => turn(Number(l.at), Number(l.of))).join("");
   const file = [name, narrow && "m", theme].filter(Boolean).join("-") + ".svg";
   writeFileSync(
     OUT + file,
@@ -146,7 +191,7 @@ try {
       const shots = await shoot(theme);
       const page = await browser.newPage({ viewport: { width: 834, height: 900 }, deviceScaleFactor: 2 });
       await page.route("**/shots/*.png", (route) =>
-        route.fulfill({ contentType: "image/png", body: shots[route.request().url().match(/(\w+)\.png/)[1]] }),
+        route.fulfill({ contentType: "image/png", body: shots[route.request().url().match(/([\w-]+)\.png/)[1]] }),
       );
       for (const name of names) for (const narrow of NARROW.test(name) ? [false, true] : [false]) await draw(page, name, narrow, theme);
     }),

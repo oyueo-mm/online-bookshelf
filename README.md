@@ -19,6 +19,12 @@
 
 책을 담으면 제목, 저자, 쪽수, 색에 맞춰 책등과 표지를 그립니다. 두꺼운 책은 두껍게 꽂히고, 같은 책은 언제 봐도 같은 모습입니다. 내 책의 진짜 표지와 책등을 찍어서 바꿔 끼울 수도 있습니다.
 
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-out-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-out-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-out-dark.svg"><img src="docs/readme/h-out-light.svg" alt="한 권씩 꺼내 보면" width="100%"></picture></h2>
+
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/out-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/out-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/out-dark.svg"><img src="docs/readme/out-light.svg" alt="선반에서 꺼낸 이상한 나라의 앨리스가 책등에서 표지로 돌아섭니다. 옆에는 한마디가 적혀 있습니다. 표지가 예뻐서 샀고, 읽고 나서 더 좋아졌다." width="100%"></picture>
+
+책을 누르면 선반에서 나와 표지로 돌아섭니다. 그 책에 남기고 싶은 한마디와 다 읽은 날을 적어 두면, 올해 몇 권을 읽었는지 책장 위에 보입니다.
+
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-shelf-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-shelf-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-shelf-dark.svg"><img src="docs/readme/h-shelf-light.svg" alt="꽂고, 세우고, 정리하고" width="100%"></picture></h2>
 
 <div align="center">
@@ -27,12 +33,16 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-color-dark.svg"><img src="docs/readme/card-color-light.svg" alt="색깔순 정리: 한 번 누르면 칸 안의 책이 색깔대로 늘어서요" width="408"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-status-dark.svg"><img src="docs/readme/card-status-light.svg" alt="읽은 책, 읽을 책, 갖고 싶은 책: 책갈피와 금색 점, 점선으로 구분돼요" width="408"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-add-dark.svg"><img src="docs/readme/card-add-light.svg" alt="이어서 담기: 검색 화면을 닫지 않고 여러 권을 담아요" width="408"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-find-dark.svg"><img src="docs/readme/card-find-light.svg" alt="골라 보기: 읽는 중인 책이나 찜한 책만 또렷하게 남겨요" width="408"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-image-dark.svg"><img src="docs/readme/card-image-light.svg" alt="이미지로 저장: 책장 전체나 한 칸을 그림 한 장으로 보내요" width="408"></picture>
 
 </div>
 
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/woods-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/woods-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/woods-dark.svg"><img src="docs/readme/woods-light.svg" alt="책장 꾸미기: 자작나무, 호두나무, 흰 페인트, 초록 페인트 책장에 고양이, 화분, 지구본, 스탠드가 놓여 있습니다" width="100%"></picture>
 
-나무 색을 고르고 책장 이름을 붙입니다. 빈자리에는 소품이 놓이고, 누르면 다른 것으로 바뀝니다. 책을 꾹 눌러 끌면 자리가 바뀌고, 칸마다 이름을 붙일 수 있습니다. 칸은 색깔, 제목, 저자, 크기 순서로 한 번에 정리되고, 읽는 중이거나 찜한 책만 골라 볼 수 있습니다. 책을 누르면 선반에서 꺼낸 책이 남겨 둔 한마디와 함께 보입니다. 책장 전체나 한 칸을 이미지로 저장할 수 있고, 휴대폰 홈 화면에 추가하면 인터넷 없이도 열립니다. 휴대폰에서는 책 뒤의 바코드를 연달아 비춰 담습니다.
+나무 색을 고르고 책장 이름을 붙입니다. 빈자리에는 소품이 놓이고, 누르면 다른 것으로 바뀝니다. 책은 꾹 눌러 끌면 자리가 바뀝니다.
+
+휴대폰에서는 책 뒤의 바코드를 연달아 비춰 담습니다. 홈 화면에 추가하면 앱처럼 열리고, 인터넷이 없어도 책장을 볼 수 있습니다.
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-next-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-next-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-next-dark.svg"><img src="docs/readme/h-next-light.svg" alt="다음에 꽂을 것" width="100%"></picture></h2>
 

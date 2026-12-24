@@ -4,6 +4,7 @@ import "@/components/bookshelf.css";
 import "@/components/photos.css";
 import "@/components/collect.css";
 import "@/components/room.css";
+import "@/components/book-stand.css";
 import "./scenes.css";
 import { DEFAULT_ROOM } from "@/lib/room";
 import { SCENES } from "./scenes";
