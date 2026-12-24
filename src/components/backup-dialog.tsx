@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { packBackup, readBackup, summarize, type Backup } from "@/lib/backup";
 import { allPhotos, type PhotoRecord } from "@/lib/photos";
+import type { Room } from "@/lib/room";
 import type { Shelf } from "@/lib/shelf";
 
 const LAST_KEY = "online-bookshelf:last-backup";
@@ -25,11 +26,12 @@ function fileName(now: Date) {
 
 export function BackupDialog(props: {
   shelf: Shelf;
+  room: Room;
   /** 책장을 통째로 바꾼다. 저장까지 됐으면 true */
   onRestore: (next: Backup, before: PhotoRecord[]) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const { shelf, onRestore, onClose } = props;
+  const { shelf, room, onRestore, onClose } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const [last, setLast] = useState(lastBackup);
   const [found, setFound] = useState<{ next: Backup; before: PhotoRecord[] } | null>(null);
@@ -56,7 +58,7 @@ export function BackupDialog(props: {
     work(async () => {
       const now = new Date();
       const photos = await allPhotos();
-      const url = URL.createObjectURL(packBackup({ savedAt: now.toISOString(), shelf, photos }));
+      const url = URL.createObjectURL(packBackup({ savedAt: now.toISOString(), shelf, photos, room }));
       const link = document.createElement("a");
       link.href = url;
       link.download = fileName(now);

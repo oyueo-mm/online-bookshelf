@@ -32,12 +32,12 @@
 
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/woods-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/woods-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/woods-dark.svg"><img src="docs/readme/woods-light.svg" alt="책장 꾸미기: 자작나무, 호두나무, 흰 페인트, 초록 페인트 책장에 고양이, 화분, 지구본, 스탠드가 놓여 있습니다" width="100%"></picture>
 
-나무 색을 고르고 책장 이름을 붙입니다. 빈자리에는 소품이 놓이고, 누르면 다른 것으로 바뀝니다. 책을 꾹 눌러 끌면 자리가 바뀌고, 칸마다 이름을 붙일 수 있습니다. 책을 누르면 표지와 함께 남겨 둔 한마디가 보입니다. 휴대폰에서는 책 뒤의 바코드를 연달아 비춰 담습니다.
+나무 색을 고르고 책장 이름을 붙입니다. 빈자리에는 소품이 놓이고, 누르면 다른 것으로 바뀝니다. 책을 꾹 눌러 끌면 자리가 바뀌고, 칸마다 이름을 붙일 수 있습니다. 칸은 색깔, 제목, 저자, 크기 순서로 한 번에 정리되고, 읽는 중이거나 찜한 책만 골라 볼 수 있습니다. 책을 누르면 선반에서 꺼낸 책이 남겨 둔 한마디와 함께 보입니다. 책장 전체나 한 칸을 이미지로 저장할 수 있고, 휴대폰 홈 화면에 추가하면 인터넷 없이도 열립니다. 휴대폰에서는 책 뒤의 바코드를 연달아 비춰 담습니다.
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-next-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-next-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-next-dark.svg"><img src="docs/readme/h-next-light.svg" alt="다음에 꽂을 것" width="100%"></picture></h2>
 
 - **실제 책 검색**: 지금은 예시 책 몇십 권에서만 찾습니다. 없는 책은 직접 적거나 제목 목록을 붙여넣어 담을 수 있습니다.
-- **공유**: 링크 하나로 책장을 보여 주고, 책장이나 한 칸을 이미지로 저장합니다.
+- **공유**: 링크 하나로 책장을 보여 줍니다.
 - **어디서나 같은 책장**: 지금은 책장과 사진이 쓰는 브라우저 안에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업 파일을 내려받아 두세요.
 
 앞으로도 무료이고, 서점 아이디나 비밀번호는 받지 않습니다.
