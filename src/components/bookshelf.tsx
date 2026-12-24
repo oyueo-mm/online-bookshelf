@@ -22,6 +22,7 @@ import { BackupDialog } from "./backup-dialog";
 import { BookDialog } from "./book-dialog";
 import { BookFace, lookWith } from "./book-face";
 import { FindBar } from "./find-bar";
+import { ImageDialog } from "./image-dialog";
 import { RoomDialog } from "./room-dialog";
 import { SelectBar } from "./select-bar";
 import { ShelfProp } from "./shelf-prop";
@@ -138,6 +139,7 @@ export function Bookshelf() {
   const [view, setView] = useState<View | null>(null);
   const [query, setQuery] = useState("");
   const found = findMine(saved, view, query);
+  const [picturing, setPicturing] = useState(false);
   const [styling, setStyling] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [adding, setAdding] = useState(false);
@@ -184,6 +186,7 @@ export function Bookshelf() {
   const root = useSlide(shelf, dragging !== null || canUndo);
   useArrive(root, adding);
   const count = tally(shelf);
+  const summary = [`${count.owned}권`, count.read > 0 && `${count.read}권 읽음`].filter(Boolean).join(" · ");
   const samples = Object.keys(saved.books).filter((id) => Object.hasOwn(SAMPLE_SHELF.books, id));
   // 고르는 사이에 다른 탭에서 사라진 책은 뺀다
   const chosen = [...(picked ?? [])].filter((id) => saved.books[id]);
@@ -201,11 +204,16 @@ export function Bookshelf() {
         <div className="head-name">
           <h1>{room.name}</h1>
           <p>
-            {count.owned}권{count.read > 0 && ` 가운데 ${count.read}권을 읽었어요`}
+            {summary}
           </p>
         </div>
         {!picked && (
           <div className="head-tools">
+            <button type="button" className="chip icon-chip" aria-label="이미지로 저장" onClick={() => setPicturing(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" />
+              </svg>
+            </button>
             <button type="button" className="chip" onClick={() => setStyling(true)}>
               꾸미기
             </button>
@@ -361,6 +369,7 @@ export function Bookshelf() {
         )}
       </div>
 
+      {picturing && <ImageDialog shelf={saved} title={room.name} subtitle={summary} onClose={() => setPicturing(false)} />}
       {styling && <RoomDialog room={room} onClose={() => setStyling(false)} />}
       {backingUp && (
         <BackupDialog
