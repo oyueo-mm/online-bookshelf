@@ -3,6 +3,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { askToKeep } from "./keep";
 
 export type PhotoKind = "cover" | "spine";
 export type PhotoRecord = {
@@ -28,19 +29,41 @@ function open() {
   opened ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("online-bookshelf", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("photos");
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      request.result.onclose = () => (opened = null);
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error);
   });
   return opened;
 }
 
-async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+type Work<T> = (store: IDBObjectStore) => IDBRequest<T>;
+
+async function runOnce<T>(mode: IDBTransactionMode, work: Work<T>): Promise<T> {
   const tx = (await open()).transaction("photos", mode);
-  const request = work(tx.objectStore("photos"));
   return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve(request.result);
-    tx.onerror = tx.onabort = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+    try {
+      const request = work(tx.objectStore("photos"));
+      tx.oncomplete = () => resolve(request.result);
+    } catch (error) {
+      // 중간에 멈춘 일이 반만 저장되지 않게 모두 물린다
+      tx.abort();
+      reject(error);
+    }
   });
+}
+
+/** 아이폰은 앱을 오래 내려 두면 저장소 연결을 끊기도 한다. 그럴 때는 새로 열어 한 번 더 한다. */
+async function run<T>(mode: IDBTransactionMode, work: Work<T>): Promise<T> {
+  try {
+    return await runOnce(mode, work);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "QuotaExceededError") throw error;
+    opened = null;
+    return runOnce(mode, work);
+  }
 }
 
 function show(change: (next: Map<string, BookPhotos>) => void) {
@@ -79,8 +102,7 @@ export async function savePhoto(record: PhotoRecord): Promise<boolean> {
   show((next) => put(next, record));
   try {
     await run("readwrite", (s) => s.put(record, keyOf(record.bookId, record.kind)));
-    // 브라우저가 공간을 비울 때 사진부터 지우지 않도록 부탁한다
-    void navigator.storage?.persist?.().catch(() => false);
+    askToKeep();
     return true;
   } catch {
     return false;
@@ -129,7 +151,7 @@ export async function replacePhotos(records: PhotoRecord[]): Promise<boolean> {
     next.clear();
     for (const r of records) put(next, r);
   });
-  void navigator.storage?.persist?.().catch(() => false);
+  askToKeep();
   return true;
 }
 

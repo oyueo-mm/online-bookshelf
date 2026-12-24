@@ -13,6 +13,7 @@ import {
   parseList,
   READING,
   removeBooks,
+  restOfList,
   toBook,
   type Collected,
   type Entry,
@@ -491,17 +492,19 @@ function ListForm({ onList, onClose }: { onList: (entries: Entry[]) => Collected
         e.preventDefault();
         if (!entries.length) return;
         const results = onList(entries);
+        const rest = restOfList(text);
         const count = (kind: Collected["result"]) => results.filter((r) => r.result === kind).length;
         setDone(
           [
             count("added") > 0 && `${count("added")}권을 담았어요.`,
             count("bought") > 0 && `찜한 ${count("bought")}권을 소장으로 바꿨어요.`,
             count("already") > 0 && `${count("already")}권은 이미 책장에 있어요.`,
+            rest && "남은 줄도 이어서 담아 주세요.",
           ]
             .filter(Boolean)
             .join(" "),
         );
-        setText("");
+        setText(rest);
       }}
     >
       <label htmlFor="write-list">한 줄에 한 권씩 적거나 붙여넣으세요. 저자와 쪽수는 /로 나눠 적어요.</label>

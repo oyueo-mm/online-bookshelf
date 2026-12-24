@@ -52,11 +52,17 @@ export function collect(shelf: Shelf, book: Book, sectionId: string): [Shelf, Co
 
 export const LIST_MAX = 300;
 
+const listParts = (line: string) => line.replace(/^\s*(?:\d+[.)]|[-•*·])\s+/, "").split(/\t|\//).map((part) => part.trim());
+
+/** 한 번에 담지 못하고 남는 줄 */
+export const restOfList = (text: string): string =>
+  text.split(/\r?\n/).filter((line) => listParts(line)[0]).slice(LIST_MAX).join("\n");
+
 /** 한 줄에 한 권씩 적은 목록을 읽는다. 제목 뒤는 /나 탭으로 나누고, 숫자는 쪽수나 ISBN으로 본다. */
 export function parseList(text: string): Entry[] {
   return text
     .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:\d+[.)]|[-•*·])\s+/, "").split(/\t|\//).map((part) => part.trim()))
+    .map(listParts)
     .filter(([title]) => title)
     .slice(0, LIST_MAX)
     .map(([title, ...rest]) => {

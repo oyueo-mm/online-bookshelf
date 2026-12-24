@@ -17,7 +17,13 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 const keep = async (request, response) => {
   // 글꼴 파일은 내용을 볼 수 없는 응답으로 올 수도 있다
-  if (response.ok || response.type === "opaque") await (await caches.open(CACHE)).put(request, response.clone());
+  if (response.ok || response.type === "opaque") {
+    try {
+      await (await caches.open(CACHE)).put(request, response.clone());
+    } catch {
+      // 저장 공간이 꽉 차 담아 두지 못해도 받은 화면은 그대로 보여 준다
+    }
+  }
   return response;
 };
 
