@@ -12,8 +12,8 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const OUT = at("../../docs/readme/");
 
 /** 휴대폰에서 따로 그리는 그림 */
-const NARROW = /^(hero|screens|spine|h-.+)$/;
-const NAMES = ["hero", "button", "screens", "h-spine", "spine", "h-shelf", "card-face", "card-color", "card-status", "card-add", "h-next", "h-run"];
+const NARROW = /^(hero|screens|spine|woods|h-.+)$/;
+const NAMES = ["hero", "button", "screens", "h-spine", "spine", "h-shelf", "card-face", "card-color", "card-status", "card-add", "woods", "h-next", "h-run"];
 const only = process.argv.slice(2);
 
 const server = await createServer({

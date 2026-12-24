@@ -102,6 +102,37 @@ export async function removePhoto(bookId: string, kind: PhotoKind): Promise<bool
   }
 }
 
+const plain = ({ bookId, kind, blob, ratio, color }: PhotoRecord): PhotoRecord => ({ bookId, kind, blob, ratio, color });
+
+/** 저장된 사진 전부. 저장소를 못 쓰면 지금 화면에 있는 것. */
+export async function allPhotos(): Promise<PhotoRecord[]> {
+  try {
+    return (await run("readonly", (s) => s.getAll())) as PhotoRecord[];
+  } catch {
+    return [...photos.values()].flatMap((mine) => Object.values(mine).map(plain));
+  }
+}
+
+/** 사진을 통째로 바꾼다. 하나라도 저장하지 못하면 아무것도 바꾸지 않고 false. */
+export async function replacePhotos(records: PhotoRecord[]): Promise<boolean> {
+  try {
+    await run("readwrite", (s) => {
+      const cleared = s.clear();
+      for (const r of records) s.put(plain(r), keyOf(r.bookId, r.kind));
+      return cleared;
+    });
+  } catch {
+    return false;
+  }
+  show((next) => {
+    for (const mine of next.values()) for (const p of Object.values(mine)) URL.revokeObjectURL(p.url);
+    next.clear();
+    for (const r of records) put(next, r);
+  });
+  void navigator.storage?.persist?.().catch(() => false);
+  return true;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!loading) {

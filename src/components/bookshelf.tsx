@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { sortByColor } from "@/lib/arrange";
 import { moveBooks, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
-import { removePhoto, usePhotos } from "@/lib/photos";
+import { propOf, useRoom } from "@/lib/room";
+import { removePhoto, replacePhotos, usePhotos, type PhotoRecord } from "@/lib/photos";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import {
   addSection,
@@ -15,9 +16,12 @@ import {
 } from "@/lib/shelf";
 import { changeShelf, saveShelf, useShelf } from "@/lib/store";
 import { AddBooks } from "./add-books";
+import { BackupDialog } from "./backup-dialog";
 import { BookDialog } from "./book-dialog";
 import { BookFace, lookWith } from "./book-face";
+import { RoomDialog } from "./room-dialog";
 import { SelectBar } from "./select-bar";
+import { ShelfProp } from "./shelf-prop";
 import { statusText } from "./status-choice";
 import { useBookDrag } from "./use-book-drag";
 
@@ -86,7 +90,8 @@ function useSlide(shelf: Shelf, active: boolean) {
   return root;
 }
 
-type Notice = { text: string; before: Shelf; after: Shelf; gone: string[] };
+/** photos는 백업을 불러오기 전의 사진. 있으면 되돌릴 때 사진도 함께 되돌린다. */
+type Notice = { text: string; before: Shelf; after: Shelf; gone: string[]; photos?: PhotoRecord[] };
 
 /** 되돌릴 수 없게 된 뒤에야 뺀 책의 사진을 지운다. */
 function dropPhotos({ gone }: Notice) {
@@ -125,15 +130,18 @@ export function Bookshelf() {
   const { shelf, dragging, onPointerDown } = useBookDrag(saved);
   const [open, setOpen] = useState<string | null>(null);
   const photos = usePhotos();
+  const room = useRoom();
+  const [styling, setStyling] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [adding, setAdding] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => {
       dropPhotos(notice);
       setNotice(null);
-    }, 8000);
+    }, notice.photos ? 30_000 : 8000);
     return () => clearTimeout(timer);
   }, [notice]);
   // 그 뒤에 다른 것을 바꿨으면 되돌리기가 그 변경까지 지우므로 권하지 않는다
@@ -143,6 +151,21 @@ export function Bookshelf() {
     if (notice) dropPhotos(notice);
     saveShelf(after);
     setNotice({ text, before: saved, after, gone });
+  };
+
+  const openBackup = () => {
+    // 뺀 책의 사진을 먼저 정리해, 곧 불러올 사진을 뒤늦게 지우는 일이 없게 한다
+    if (notice) dropPhotos(notice);
+    setNotice(null);
+    setBackingUp(true);
+  };
+  /** 사진과 책장을 함께 바꾼다. 하나라도 저장하지 못하면 둘 다 원래대로 둔다. */
+  const swap = async (next: Shelf, nextPhotos: PhotoRecord[], oldPhotos: PhotoRecord[]) => {
+    if (!(await replacePhotos(nextPhotos))) return false;
+    if (saveShelf(next)) return true;
+    saveShelf(saved);
+    await replacePhotos(oldPhotos);
+    return false;
   };
 
   const root = useSlide(shelf, dragging !== null || canUndo);
@@ -160,18 +183,27 @@ export function Bookshelf() {
     apply(ids.length > 1 ? `${ids.length}권을 뺐어요` : `‘${saved.books[ids[0]].title}’ 뺐어요`, removeBooks(saved, ids), ids);
 
   return (
-    <main className="room">
+    <main className="room" data-wood={room.wood}>
       <header className="room-head">
-        <h1>내 책장</h1>
-        <p>
-          {count.owned}권
-          {count.read > 0 && ` · 읽음 ${count.read}`}
-          {count.wish > 0 && ` · 찜 ${count.wish}`}
-        </p>
-        {!picked && count.owned + count.wish > 0 && (
-          <button type="button" className="quiet" onClick={() => setPicked(new Set())}>
-            여러 권 선택
-          </button>
+        <div className="head-name">
+          <h1>{room.name}</h1>
+          <p>
+            {count.owned}권
+            {count.read > 0 && ` · 읽음 ${count.read}`}
+            {count.wish > 0 && ` · 찜 ${count.wish}`}
+          </p>
+        </div>
+        {!picked && (
+          <div className="head-tools">
+            <button type="button" className="chip" onClick={() => setStyling(true)}>
+              꾸미기
+            </button>
+            {count.owned + count.wish > 0 && (
+              <button type="button" className="chip" aria-label="여러 권 선택" onClick={() => setPicked(new Set())}>
+                선택
+              </button>
+            )}
+          </div>
         )}
       </header>
 
@@ -181,7 +213,7 @@ export function Bookshelf() {
         data-dragging={dragging !== null || undefined}
         data-picking={picked !== null || undefined}
       >
-        {shelf.sections.map((section) => (
+        {shelf.sections.map((section, index) => (
           <section key={section.id} aria-label={section.name}>
             <div className="section-head">
               <SectionName section={section} />
@@ -247,6 +279,9 @@ export function Bookshelf() {
                 );
               })}
               {section.bookIds.length === 0 && <li className="empty">{samples.length + count.owned + count.wish > 0 ? "책을 담거나 이 칸으로 옮겨 보세요" : "첫 책을 담아 보세요"}</li>}
+              {room.showProps && section.bookIds.length > 0 && (
+                <ShelfProp kind={propOf(room, section.id, index)} room={room} sectionId={section.id} />
+              )}
             </ul>
           </section>
         ))}
@@ -273,6 +308,11 @@ export function Bookshelf() {
             예시 책 모두 빼기
           </button>
         )}
+        {!picked && (
+          <button type="button" className="quiet" onClick={openBackup}>
+            책장 백업
+          </button>
+        )}
       </footer>
 
       <div className="dock">
@@ -281,9 +321,11 @@ export function Bookshelf() {
             {notice.text}
             <button
               type="button"
-              onClick={() => {
-                saveShelf(notice.before);
+              onClick={async () => {
+                const { before, after, photos: old } = notice;
                 setNotice(null);
+                if (!old) saveShelf(before);
+                else if (!(await swap(before, old, []))) setNotice({ text: "되돌리지 못했어요", before, after, gone: [], photos: old });
               }}
             >
               되돌리기
@@ -311,6 +353,18 @@ export function Bookshelf() {
         )}
       </div>
 
+      {styling && <RoomDialog room={room} onClose={() => setStyling(false)} />}
+      {backingUp && (
+        <BackupDialog
+          shelf={saved}
+          onClose={() => setBackingUp(false)}
+          onRestore={async (next, before) => {
+            if (!(await swap(next.shelf, next.photos, before))) return false;
+            setNotice({ text: "백업을 불러왔어요", before: saved, after: next.shelf, gone: [], photos: before });
+            return true;
+          }}
+        />
+      )}
       {adding && <AddBooks shelf={saved} onClose={() => setAdding(false)} />}
       {open && (
         <BookDialog

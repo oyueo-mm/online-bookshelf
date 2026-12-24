@@ -1,10 +1,13 @@
+/* eslint-disable @next/next/no-img-element -- Next.js 밖에서 그리는 그림이다 */
 // 리드미에 넣는 그림. 책은 서비스와 같은 컴포넌트로 그려서, 책 모습이 바뀌면 그림도 따라 바뀐다.
 // data-layer가 붙은 것은 build.mjs가 따로 떼어 움직이게 한다.
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BookFace } from "@/components/book-face";
 import { Cover, lookVars } from "@/components/cover";
+import { ShelfProp } from "@/components/shelf-prop";
 import { lookOf } from "@/lib/look";
 import { sortByColor } from "@/lib/arrange";
+import { DEFAULT_ROOM, WOODS, type PropKind, type Wood } from "@/lib/room";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import type { Book } from "@/lib/shelf";
 
@@ -19,13 +22,12 @@ const book = (title: string, patch: Partial<Book> = {}): Book => ({
   faceOut: false,
   ...patch,
 });
-const px = (name: string, value: number) => ({ [name]: `${value}px` }) as CSSProperties;
 
 type OnShelfProps = { book: Book; label?: string; [data: `data-${string}`]: string | number | undefined };
 
 function OnShelf({ book, label, ...rest }: OnShelfProps) {
   return (
-    <li data-own={book.own} data-reading={book.reading} {...rest}>
+    <li data-book={book.id} data-own={book.own} data-reading={book.reading} {...rest}>
       <span className="book">
         <BookFace book={book} />
       </span>
@@ -43,14 +45,14 @@ function Hero(narrow: boolean) {
     : ["월든", "변신", "진달래꽃", "메밀꽃 필 무렵", "데미안"];
   const right = narrow
     ? ["날개"]
-    : ["자기만의 방", "구운몽", "님의 침묵", "이상한 나라의 앨리스", "봄봄"];
+    : ["자기만의 방", "구운몽", "이상한 나라의 앨리스"];
   let n = letters.length;
   const side = (title: string) => (
     <OnShelf key={title} book={book(title)} data-layer="drop" data-at={300 + n++ * 80} />
   );
   return (
-    <div className="case">
-      <ul className="row">
+    <div className="case bookcase">
+      <ul className="row" data-fill={!narrow || undefined}>
         {left.map(side)}
         {letters.map((ch, i) => {
           const color = NAME_COLORS[i % NAME_COLORS.length];
@@ -71,6 +73,7 @@ function Hero(narrow: boolean) {
           );
         })}
         {right.map(side)}
+        {!narrow && <ShelfProp kind="plant" room={DEFAULT_ROOM} sectionId="hero" />}
       </ul>
     </div>
   );
@@ -98,7 +101,7 @@ const shot = (name: string) => `/shots/${name}.png`;
 function Screens(narrow: boolean) {
   const names = ["shelf", "book", "add"];
   return (
-    <div className="case">
+    <div className="case bookcase">
       <div className="standing">
         <BookFace book={book("모비 딕")} />
         {!narrow && <BookFace book={book("탁류")} />}
@@ -126,7 +129,7 @@ function Spine() {
   const made = book("죄와 벌", { pages: 900 });
   const thin = ["변신", "월든", "카라마조프가의 형제들"].map((t) => book(t));
   return (
-    <div className="case spines">
+    <div className="case bookcase"><div className="spines">
       <dl>
         <div><dt>제목</dt><dd>{made.title}</dd></div>
         <div><dt>저자</dt><dd>{made.author}</dd></div>
@@ -146,7 +149,7 @@ function Spine() {
           </figure>
         ))}
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -220,6 +223,31 @@ const AddMany = () => (
   </Card>
 );
 
+function Woods() {
+  const shelves: Record<Wood, [string[], PropKind]> = {
+    birch: [["데미안", "월든"], "cat"],
+    walnut: [["구운몽", "자기만의 방", "변신"], "plant"],
+    white: [["모비 딕", "진달래꽃"], "globe"],
+    green: [["봄봄", "무정", "날개"], "lamp"],
+  };
+  return (
+    <div className="woods-row">
+      {(Object.keys(WOODS) as Wood[]).map((wood) => {
+        const [titles, prop] = shelves[wood];
+        return (
+          <div key={wood} data-wood={wood}><div className="case bookcase">
+            <ul className="row" data-fill>
+              {titles.map((t) => <OnShelf key={t} book={book(t)} />)}
+              <ShelfProp kind={prop} room={DEFAULT_ROOM} sectionId={wood} />
+            </ul>
+            <b>{WOODS[wood]}</b>
+          </div></div>
+        );
+      })}
+    </div>
+  );
+}
+
 const Button = () => <span className="open">책장 열어 보기</span>;
 
 export const SCENES: Record<string, (narrow: boolean) => ReactNode> = {
@@ -229,6 +257,7 @@ export const SCENES: Record<string, (narrow: boolean) => ReactNode> = {
   "h-spine": Heading("책등은 저절로 생겨요", ["무정", "봄봄", "날개", "인간문제", "님의 침묵"]),
   spine: Spine,
   "h-shelf": Heading("꽂고, 세우고, 정리하고", ["구운몽", "월든", "데미안", "메밀꽃 필 무렵", "모비 딕"]),
+  woods: Woods,
   "card-face": FaceOut,
   "card-color": ByColor,
   "card-status": Status,
