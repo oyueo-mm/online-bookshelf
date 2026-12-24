@@ -1,13 +1,60 @@
-# 온라인 책장 (이름 미정)
+<div align="center">
 
-내 책을 담아 나만의 온라인 책장을 만들고, 보관하고, 공유하는 서비스입니다.
+<h1><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/hero-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/hero-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg"><img src="docs/readme/hero-light.svg" alt="온라인 책장" width="100%"></picture></h1>
+
+내가 가진 책을 꽂고 꾸미는 나만의 책장입니다.<br>
+설치도 가입도 없이 브라우저에서 바로 열립니다.
+
+<a href="https://oyueo-mm.github.io/online-bookshelf/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-dark.svg"><img src="docs/readme/button-light.svg" alt="책장 열어 보기"></picture></a>
+
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/screens-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/screens-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/screens-dark.svg"><img src="docs/readme/screens-light.svg" alt="책장 선반에 세워 둔 휴대폰 화면. 책 한 권의 표지와 한마디, 책등이 꽂힌 내 책장, 헤세를 검색해 책을 담는 모습이 보입니다" width="100%"></picture>
+
+<sub>실제 서비스 화면입니다. 꽂힌 책은 예시이고 쪽수, 색, 한마디는 임의로 넣었습니다.</sub>
+
+</div>
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-spine-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-spine-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-spine-dark.svg"><img src="docs/readme/h-spine-light.svg" alt="책등은 저절로 생겨요" width="100%"></picture></h2>
+
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/spine-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/spine-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/spine-dark.svg"><img src="docs/readme/spine-light.svg" alt="제목, 저자, 쪽수, 대표 색을 넣으면 죄와 벌의 책등과 표지가 그려집니다. 쪽수가 130쪽, 480쪽, 1,300쪽으로 늘수록 책등이 두꺼워집니다" width="100%"></picture>
+
+책을 담으면 제목, 저자, 쪽수, 색에 맞춰 책등과 표지를 그립니다. 두꺼운 책은 두껍게 꽂히고, 같은 책은 언제 봐도 같은 모습입니다. 내 책의 진짜 표지와 책등을 찍어서 바꿔 끼울 수도 있습니다.
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-shelf-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-shelf-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-shelf-dark.svg"><img src="docs/readme/h-shelf-light.svg" alt="꽂고, 세우고, 정리하고" width="100%"></picture></h2>
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-face-dark.svg"><img src="docs/readme/card-face-light.svg" alt="표지 세우기: 아끼는 책은 표지가 보이게 돌려 놓아요" width="408"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-color-dark.svg"><img src="docs/readme/card-color-light.svg" alt="색깔순 정리: 한 번 누르면 칸 안의 책이 색깔대로 늘어서요" width="408"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-status-dark.svg"><img src="docs/readme/card-status-light.svg" alt="읽은 책, 읽을 책, 갖고 싶은 책: 책갈피와 금색 점, 점선으로 구분돼요" width="408"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-add-dark.svg"><img src="docs/readme/card-add-light.svg" alt="이어서 담기: 검색 화면을 닫지 않고 여러 권을 담아요" width="408"></picture>
+
+</div>
+
+책을 꾹 눌러 끌면 자리가 바뀌고, 칸마다 이름을 붙일 수 있습니다. 책을 누르면 표지와 함께 남겨 둔 한마디가 보입니다. 휴대폰에서는 책 뒤의 바코드를 연달아 비춰 담습니다.
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-next-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-next-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-next-dark.svg"><img src="docs/readme/h-next-light.svg" alt="다음에 꽂을 것" width="100%"></picture></h2>
+
+- **실제 책 검색**: 지금은 예시 책 몇십 권에서만 찾습니다. 없는 책은 직접 적어 담을 수 있습니다.
+- **공유**: 링크 하나로 책장을 보여 주고, 책장이나 한 칸을 이미지로 저장합니다.
+- **어디서나 같은 책장**: 지금은 책장과 사진이 쓰는 브라우저 안에만 저장됩니다. 브라우저 데이터를 지우면 책장도 사라집니다.
+
+앞으로도 무료이고, 서점 아이디나 비밀번호는 받지 않습니다.
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-run-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-run-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-run-dark.svg"><img src="docs/readme/h-run-light.svg" alt="직접 띄워 보기" width="100%"></picture></h2>
+
+Node.js 22.12 이상이 필요합니다. API 키 없이도 예시 책으로 모든 화면이 열립니다.
 
 ```bash
+git clone https://github.com/oyueo-mm/online-bookshelf.git
+cd online-bookshelf
 npm install
 npm run dev     # http://localhost:3000
-npm run check   # 타입, 린트, 테스트, 빌드 (문서만 바꾸면 건너뜀)
 ```
 
-- 무엇을 만드는지: [docs/PRODUCT.md](docs/PRODUCT.md)
-- 지금 상태: [docs/STATUS.md](docs/STATUS.md)
-- 작업 규칙: [AGENTS.md](AGENTS.md)
+Next.js, React, TypeScript로 만들었습니다. 바코드는 ZBar로 읽습니다.
+
+<div align="center">
+
+[제품 방향](docs/PRODUCT.md) · [지금 상태](docs/STATUS.md) · [작업 규칙](AGENTS.md)
+
+</div>
