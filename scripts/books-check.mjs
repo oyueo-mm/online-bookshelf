@@ -1,4 +1,4 @@
-// 책 정보 키가 실제로 되는지 본다. 키 값은 출력하지 않는다.
+// 책 정보 출처가 실제로 되는지 본다. 키가 없어도 되는 국립중앙도서관 LOD와, 키를 넣은 출처를 확인한다. 키 값은 출력하지 않는다.
 //   npm run books:check            → "데미안"으로 확인
 //   npm run books:check -- 어린왕자
 import { existsSync } from "node:fs";
@@ -9,15 +9,13 @@ const query = process.argv[2] ?? "데미안";
 const vite = await createServer({ configFile: false, logLevel: "error", appType: "custom", optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false } });
 let failed = false;
 try {
-  const { pickSource } = await vite.ssrLoadModule("/src/lib/catalog/lookup.ts");
-  const names = ["KAKAO_REST_API_KEY", "NL_API_KEY"].filter((name) => process.env[name]);
-  if (!names.length) {
-    console.error("키가 없음: .env.local에 KAKAO_REST_API_KEY나 NL_API_KEY를 넣으세요");
-    failed = true;
-  }
-  for (const name of names) {
+  const load = (file) => vite.ssrLoadModule(`/src/lib/catalog/${file}.ts`);
+  const { KAKAO_REST_API_KEY: kakao, NL_API_KEY: nl } = process.env;
+  const sources = { "국립중앙도서관 LOD": (await load("lod-source")).lodSource };
+  if (kakao) sources.KAKAO_REST_API_KEY = (await load("kakao-source")).kakaoSource(kakao);
+  if (nl) sources.NL_API_KEY = (await load("nl-source")).nlSource(nl);
+  for (const [name, source] of Object.entries(sources)) {
     try {
-      const source = pickSource({ [name]: process.env[name] });
       const { books, more } = await source.search(query, 1);
       const filled = (key) => `${books.filter((b) => b[key]).length}/${books.length}`;
       console.log(`${name}: "${query}" ${books.length}권${more ? " (더 있음)" : ""}`);

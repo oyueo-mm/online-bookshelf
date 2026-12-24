@@ -384,7 +384,13 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
             </button>
           </>
         )}
-        {settled && !("failed" in found) && books.length === 0 && <p>‘{query}’ 검색 결과가 없어요.</p>}
+        {settled && !("failed" in found) && books.length === 0 && (
+          <p>
+            ‘{query}’ 검색 결과가 없어요.
+            {found.exact && " 제목 전체나 지은이 이름을 띄어쓰기까지 똑같이 적으면 찾아져요."}
+          </p>
+        )}
+        {settled && !("failed" in found) && books.length > 0 && found.credit && <p>책 정보: {found.credit}</p>}
         {settled && !("failed" in found) && found.sample && <p>아직 책 정보를 연결하기 전이라 예시 책 몇십 권에서만 찾아요.</p>}
         {settled && (
           <button type="button" className="secondary" onClick={() => onWrite(query)}>

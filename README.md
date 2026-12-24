@@ -54,7 +54,7 @@
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-run-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-run-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-run-dark.svg"><img src="docs/readme/h-run-light.svg" alt="직접 띄워 보기" width="100%"></picture></h2>
 
-Node.js 22.12 이상이 필요합니다. API 키 없이도 예시 책으로 모든 화면이 열립니다.
+Node.js 22.12 이상이 필요합니다. API 키 없이도 모든 화면이 열리고, 책은 국립중앙도서관 공개 자료에서 찾습니다(제목이나 저자를 정확히 적어야 합니다).
 
 ```bash
 git clone https://github.com/oyueo-mm/online-bookshelf.git
