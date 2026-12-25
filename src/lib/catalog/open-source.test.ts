@@ -47,7 +47,7 @@ it("꼭 맞는 책을 앞에 두고 쪽수를 채우며, 더 보기는 다시 �
   const second = await lookup("소년이 온다", source, 2);
   expect(second.books).toHaveLength(11);
   expect(second.more).toBe(false);
-  expect(asked).toHaveLength(3);
+  expect(asked).toHaveLength(4);
 });
 
 it("저자가 같은 책이 이름만 비슷한 단체보다 앞선다", () => {
@@ -100,4 +100,20 @@ it("100줄이 넘는 제목은 이어 받는다", async () => {
   });
   expect((await lookup("소년이 온다", openSource())).books).toHaveLength(1);
   expect(offsets).toEqual(["0", "100"]);
+});
+
+it("하나가 실패하거나 답이 없어도 나머지로 답한다", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", async (input: string) => {
+    const url = new URL(input);
+    if (url.host === "openlibrary.org") return Response.json({});
+    const where = url.searchParams.get("where")!;
+    if (where.startsWith('"title"=')) return Response.json({ rows: [boy] });
+    if (where.startsWith('"author"=')) return new Response("no", { status: 500 });
+    return new Promise(() => {});
+  });
+  const result = lookup("소년이 온다", openSource());
+  await vi.advanceTimersByTimeAsync(3500);
+  expect((await result).books).toHaveLength(1);
+  vi.useRealTimers();
 });

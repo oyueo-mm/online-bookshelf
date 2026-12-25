@@ -14,7 +14,9 @@ const PAGES = "https://openlibrary.org/api/books";
 const CREDIT = "국립중앙도서관 도서 정보(Hugging Face), 쪽수는 Open Library";
 const TIMEOUT_MS = 12000;
 /** 쪽수는 없어도 책을 담을 수 있으니 오래 기다리지 않는다. */
-const PAGES_TIMEOUT_MS = 3000;
+const PAGES_TIMEOUT_MS = 2000;
+/** 조회 하나가 가끔 10초를 넘긴다. 찾은 책이 있으면 여기까지만 기다린다. */
+const PATIENCE_MS = 3500;
 const SIZE = 30;
 
 type Row = Partial<Record<"isbn13" | "vol" | "title" | "author" | "publisher", string | null>>;
@@ -45,18 +47,51 @@ export function readRow(row: Row): CatalogBook | null {
   return { isbn, title, author: readWriter(row.author ?? ""), publisher: row.publisher?.trim() || null, pages: null, color: null, year: null, thumbnail: null };
 }
 
-/** 한 번에 100줄까지 온다. 같은 책이 여러 줄이라 이름난 책은 100줄을 넘기도 해서, max까지 이어 받는다. */
-async function rows(where: string, max = 100, offset = 0): Promise<CatalogBook[]> {
+async function rows(where: string, offset = 0): Promise<{ books: CatalogBook[]; total: number }> {
   const params = new URLSearchParams({ ...DATASET, where, length: "100", offset: String(offset) });
   const res = await fetch(`${ROWS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`책 정보 응답 ${res.status}`);
-  const { rows: list, num_rows_total: total = 0 } = (await res.json()) as { rows: { row: Row }[]; num_rows_total?: number };
-  const books = list.flatMap(({ row }) => readRow(row) ?? []);
-  if (offset) return books;
-  const later = [100, 200].filter((at) => at < Math.min(total, max));
-  // 뒤쪽을 못 받아도 앞쪽은 보여 준다
-  const rest = await Promise.all(later.map((at) => rows(where, max, at).catch(() => [])));
-  return [...books, ...rest.flat()];
+  const json = (await res.json()) as { rows: { row: Row }[]; num_rows_total?: number };
+  return { books: json.rows.flatMap(({ row }) => readRow(row) ?? []), total: json.num_rows_total ?? 0 };
+}
+
+/**
+ * 한꺼번에 묻고 먼저 온 답부터 모은다. 하나가 느리거나 실패해도 나머지로 답하고, 모두 실패했을 때만 오류를 낸다.
+ * 한 번에 100줄까지 오는데 같은 책이 여러 줄이라, deep이면 300줄까지 이어 받는다.
+ */
+function gather(asks: { where: string; deep?: boolean; keep?: (b: CatalogBook) => boolean }[]): Promise<CatalogBook[]> {
+  return new Promise((resolve, reject) => {
+    const found: CatalogBook[][] = [];
+    let answered = false;
+    let late = false;
+    let failure: unknown;
+    const finish = () => found.some((list) => list.length) && resolve(found.flat());
+    const take = async (slot: number, where: string, keep: (b: CatalogBook) => boolean, offset = 0) => {
+      try {
+        const { books, total } = await rows(where, offset);
+        answered = true;
+        found[slot] = [...(found[slot] ?? []), ...books.filter(keep)];
+        if (late) finish();
+        return total;
+      } catch (error) {
+        failure = error;
+        return 0;
+      }
+    };
+    const timer = setTimeout(() => {
+      late = true;
+      finish();
+    }, PATIENCE_MS);
+    const jobs = asks.map(async ({ where, deep, keep = () => true }, slot) => {
+      const total = await take(slot, where, keep);
+      if (deep && !late) await Promise.all([100, 200].filter((at) => at < total).map((at) => take(slot, where, keep, at)));
+    });
+    void Promise.all(jobs).then(() => {
+      clearTimeout(timer);
+      if (answered) resolve(found.flat());
+      else reject(failure);
+    });
+  });
 }
 
 type OpenBook = { title?: string; authors?: { name: string }[]; publishers?: { name: string }[]; number_of_pages?: number };
@@ -114,18 +149,20 @@ async function collect(query: string): Promise<CatalogBook[]> {
   const q = safe(query).trim().replace(/\s+/g, " ");
   if (!squash(q)) return [];
   const words = q.split(" ").map((w) => `("title" LIKE '%${w}%' OR "author" LIKE '%${w}%')`);
-  // 한 번에 100권까지만 와서, 꼭 맞는 책이 흔한 말에 묻히지 않게 따로 묻는다
-  const found = await Promise.all([
-    rows(`"title"='${q}' OR "title" LIKE '${q} %' OR "title" LIKE '${q}:%'`, 300),
-    rows(`"author"='${q}' OR "author" LIKE '${q} %' OR "author" LIKE '%: ${q}' OR "author" LIKE '%: ${q} %'`, 300),
-    rows(words.join(" AND ")),
-  ]);
-  if (found.some((list) => list.length)) return rank(found.flat(), query);
-  // "소년이온다"처럼 띄어쓰기가 다르면 글자 사이를 벌려 다시 찾고, 붙여 읽어 같은 것만 남긴다
   const letters = [...squash(query)];
-  if (letters.length < 3) return [];
-  const loose = await rows(`"title" LIKE '%${letters.join("%")}%'`);
-  return rank(loose.filter((b) => squash(b.title).includes(letters.join(""))), query);
+  // 한 번에 100줄까지만 와서, 꼭 맞는 책이 흔한 말에 묻히지 않게 따로 묻는다
+  return rank(
+    await gather([
+      { where: `"title"='${q}' OR "title" LIKE '${q} %' OR "title" LIKE '${q}:%'`, deep: true },
+      { where: `"author"='${q}' OR "author" LIKE '${q} %' OR "author" LIKE '%: ${q}' OR "author" LIKE '%: ${q} %'`, deep: true },
+      { where: words.join(" AND ") },
+      // "소년이온다"처럼 띄어쓰기가 다르면 글자 사이를 벌려 찾고, 붙여 읽어 같은 것만 남긴다
+      ...(letters.length > 3
+        ? [{ where: `"title" LIKE '%${letters.join("%")}%'`, keep: (b: CatalogBook) => squash(b.title).includes(letters.join("")) }]
+        : []),
+    ]),
+    query,
+  );
 }
 
 export function openSource(): BookSource {
@@ -149,7 +186,7 @@ export function openSource(): BookSource {
         openLibrary([isbn]),
       ]);
       const more = extra.status === "fulfilled" ? extra.value[`ISBN:${isbn}`] : undefined;
-      if (found.status === "fulfilled" && found.value[0]) return { ...found.value[0], pages: pagesOf(more) };
+      if (found.status === "fulfilled" && found.value.books[0]) return { ...found.value.books[0], pages: pagesOf(more) };
       // 새 책은 Open Library에만 있기도 하다. 한국 책 제목이 로마자로만 있으면 쓰지 않는다
       const korean = /^(97911|97889)/.test(isbn);
       if (more?.title && (!korean || /[가-힣]/.test(more.title))) {
