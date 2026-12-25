@@ -132,6 +132,20 @@ it("도서관 자료가 멈추면 Open Library에서 찾은 한글 책으로 답
   expect((await lookup("채식주의자", source, 1, { fresh: true })).missed).toBe(false);
 });
 
+it("도서관 자료를 기다리는 동안 늦게 온 Open Library 책도 바로 보여 준다", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", (input: string) =>
+    new URL(input).pathname === "/search.json"
+      ? new Promise((resolve) => setTimeout(() => resolve(Response.json({ docs: [{ title: "빛의 제국", isbn: ["9788954601917"] }] })), 3900))
+      : new Promise(() => {}),
+  );
+  const parts: string[] = [];
+  void lookup("김영하", openSource(), 1, { onPart: (books) => parts.push(books[0].title) });
+  await vi.advanceTimersByTimeAsync(4300);
+  expect(parts).toEqual(["빛의 제국"]);
+  vi.useRealTimers();
+});
+
 it("띄어쓰기를 한두 군데 넣어 본다", () => {
   expect(spaced("가나다")).toEqual(["가나다", "가 나다", "가 나 다", "가나 다"]);
 });
