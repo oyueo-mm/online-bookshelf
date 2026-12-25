@@ -54,6 +54,8 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // 창이 열리면 브라우저가 첫 단추를 고르므로 그 뒤에 찾기 칸으로 옮긴다
+    dialog?.querySelector<HTMLElement>("#add-query")?.focus();
     return () => dialog?.close();
   }, []);
   const mine = added.filter((id) => shelf.books[id]);
@@ -322,11 +324,18 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
         autoComplete="off"
         enterKeyHint="search"
         maxLength={QUERY_MAX}
-        autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
         // 검색은 이미 되어 있으니 Enter는 휴대폰 키보드를 내리는 데 쓴다
-        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Enter") e.currentTarget.blur();
+          // 검색 칸의 Esc는 글자만 지우므로, 한 번에 닫히게 한다
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.currentTarget.closest("dialog")?.close();
+          }
+        }}
       />
       <ul className="found">
         {books.map((entry) => {

@@ -283,7 +283,7 @@ function Out() {
 }
 
 const Find = () => (
-  <Card title="골라 보기" text="읽는 중인 책이나 찜한 책만 또렷하게 남겨요">
+  <Card title="골라 보기" text="읽는 중인 책이나 찜한 책만 모아 봐요">
     <div className="crop"><img src={shot("find")} alt="" /></div>
   </Card>
 );

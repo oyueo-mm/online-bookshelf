@@ -33,7 +33,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-color-dark.svg"><img src="docs/readme/card-color-light.svg" alt="색깔순 정리: 한 번 누르면 칸 안의 책이 색깔대로 늘어서요" width="408"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-status-dark.svg"><img src="docs/readme/card-status-light.svg" alt="읽은 책, 읽을 책, 갖고 싶은 책: 책갈피와 금색 점, 점선으로 구분돼요" width="408"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-add-dark.svg"><img src="docs/readme/card-add-light.svg" alt="이어서 담기: 검색 화면을 닫지 않고 여러 권을 담아요" width="408"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-find-dark.svg"><img src="docs/readme/card-find-light.svg" alt="골라 보기: 읽는 중인 책이나 찜한 책만 또렷하게 남겨요" width="408"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-find-dark.svg"><img src="docs/readme/card-find-light.svg" alt="골라 보기: 읽는 중인 책이나 찜한 책만 모아 봐요" width="408"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-image-dark.svg"><img src="docs/readme/card-image-light.svg" alt="이미지로 저장: 책장 전체나 한 칸을 그림 한 장으로 보내요" width="408"></picture>
 
 </div>
