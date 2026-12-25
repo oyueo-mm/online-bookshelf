@@ -41,11 +41,11 @@
 .turn-page:disabled { visibility: hidden; }
 
 .book-info #book-note { font-family: var(--font-batang), serif; font-size: 18px; line-height: 1.6; background: none; }
-.book-info .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
-.book-info .photos > :not(.photo-row), .book-info .photo-row:has(button) { grid-column: 1 / -1; }
-.book-info .photos > [role="status"]:empty { display: none; }
-.book-info .photo-row { margin: 0; }
-.book-info .photo-pick { padding: 0 6px; }
+:is(.book-info, .wrote) .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+:is(.book-info, .wrote) .photos > :not(.photo-row), :is(.book-info, .wrote) .photo-row:has(button) { grid-column: 1 / -1; }
+:is(.book-info, .wrote) .photos > [role="status"]:empty { display: none; }
+:is(.book-info, .wrote) .photo-row { margin: 0; }
+:is(.book-info, .wrote) .photo-pick { padding: 0 6px; }
 @media (min-width: 700px) {
   .book-cover { --bh: 300px; --floor: 120px; padding-inline: 20px; }
   .turn-page { bottom: 34px; }

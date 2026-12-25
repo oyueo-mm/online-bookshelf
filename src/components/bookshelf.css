@@ -11,7 +11,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 .room {
-  --u: 1px; /* 선반 한 단 = 200u */
+  --u: 1.12px; /* 선반 한 단 = 200u */
   --board: 14px;
   width: 100%;
   max-width: 900px;
@@ -20,7 +20,7 @@
   color: var(--text);
 }
 @media (min-width: 700px) {
-  .room { --u: 1.18px; --board: 17px; padding: 24px 28px 56px; }
+  .room { --u: 1.3px; --board: 17px; padding: 24px 28px 56px; }
 }
 .spine, .cover { font-synthesis: none; }
 .room button, .book-dialog button { font: inherit; color: inherit; cursor: pointer; }

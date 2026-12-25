@@ -7,6 +7,7 @@ import { QUERY_MAX, type CatalogBook, type CatalogResult } from "@/lib/catalog/t
 import {
   collect,
   DEFAULT_STATUS,
+  fillPages,
   findOnShelf,
   LIST_MAX,
   OWN,
@@ -21,10 +22,12 @@ import {
 } from "@/lib/collect";
 import { toIsbn13 } from "@/lib/isbn";
 import { lookOf } from "@/lib/look";
+import { usePhotos } from "@/lib/photos";
 import type { Shelf } from "@/lib/shelf";
 import { changeShelf } from "@/lib/store";
 import { BookFace } from "./book-face";
 import { BookFields, readBookFields } from "./book-fields";
+import { BookPhotos } from "./book-photos";
 import { Cover } from "./cover";
 import { Scanner } from "./scanner";
 
@@ -50,6 +53,14 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
   const [added, setAdded] = useState<string[]>([]);
   const [scans, setScans] = useState<Scan[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** 방금 직접 적어 담은 책. 자료에 없는 책이라 표지 사진도 바로 올릴 수 있게 한다 */
+  const [wrote, setWrote] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const photos = usePhotos();
+  useEffect(() => {
+    // 적은 책을 담았으면 새로 찾을 수 있게 비운다. 휴대폰에서는 키보드가 사진 단추를 가리지 않게 둔다
+    if (round && matchMedia("(hover: hover)").matches) ref.current?.querySelector<HTMLElement>("#add-query")?.focus();
+  }, [round]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -110,20 +121,22 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
     >
       <div className="add-panel">
         <header className="add-head">
-          <h2 id="add-title">책 담기</h2>
+          <div className="add-title">
+            <h2 id="add-title">책 담기</h2>
+            <div className="choice" role="group" aria-label="담는 방법">
+              <button type="button" aria-pressed={mode === "search"} onClick={() => setMode("search")}>
+                검색
+              </button>
+              <button type="button" aria-pressed={mode === "scan"} onClick={() => setMode("scan")}>
+                바코드
+              </button>
+            </div>
+          </div>
           <button type="button" className="close" aria-label="닫기" onClick={() => ref.current?.close()}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6 18 18M18 6 6 18" />
             </svg>
           </button>
-          <div className="choice" role="group" aria-label="담는 방법">
-            <button type="button" aria-pressed={mode === "search"} onClick={() => setMode("search")}>
-              검색
-            </button>
-            <button type="button" aria-pressed={mode === "scan"} onClick={() => setMode("scan")}>
-              바코드
-            </button>
-          </div>
           <div className="add-target">
             <select id="add-section" aria-label="꽂을 칸" value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
               {shelf.sections.map((s) => (
@@ -162,12 +175,22 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
         <div className="add-body">
           {/* 직접 적는 동안에도 검색어와 결과를 지킨다 */}
           <div hidden={mode !== "search" || draft !== null}>
+            {wrote && shelf.books[wrote] && (
+              <div className="wrote" role="status">
+                <p>
+                  <strong>{shelf.books[wrote].title}</strong> 담았어요. 표지와 책등을 찍어 올리면 실제 모습으로 꽂혀요.
+                </p>
+                <BookPhotos bookId={wrote} />
+              </div>
+            )}
             <Search
+              key={round}
               shelf={shelf}
               mine={mine}
               own={status.own}
               onAdd={add}
               onRemove={(id) => changeShelf((s) => removeBooks(s, [id]))}
+              onSearch={() => setWrote(null)}
               onWrite={(title) => setDraft({ isbn: toIsbn13(title), title: toIsbn13(title) ? "" : title })}
             />
           </div>
@@ -217,6 +240,10 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
               onList={addAll}
               onSubmit={(entry) => {
                 const { result, bookId } = add(entry);
+                if (result === "added") {
+                  setWrote(bookId);
+                  setRound(round + 1);
+                }
                 if (entry.isbn)
                   setScans((list) =>
                     list.map((s) => (s.isbn === entry.isbn ? { isbn: s.isbn, state: result, title: entry.title, bookId } : s)),
@@ -233,7 +260,7 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
               {mine.map((id) => (
                 <li key={id} data-own={shelf.books[id].own}>
                   <span role="img" aria-label={shelf.books[id].title}>
-                    <BookFace book={shelf.books[id]} />
+                    <BookFace book={shelf.books[id]} photos={photos.get(id)} />
                   </span>
                 </li>
               ))}
@@ -248,7 +275,8 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
   );
 }
 
-type Found = ({ query: string; page: number } & CatalogResult) | { query: string; failed: true };
+/** 책을 다 모으기 전이면 partial */
+type Found = ({ query: string; page: number; partial?: boolean } & CatalogResult) | { query: string; failed: true };
 
 /** 검색 결과의 표지. 받은 그림은 저장하지 않고, 없거나 안 열리면 직접 그린 표지를 보여 준다. */
 function FoundCover({ entry }: { entry: CatalogBook }) {
@@ -264,12 +292,13 @@ function FoundCover({ entry }: { entry: CatalogBook }) {
   return <Cover book={book} look={lookOf(book)} />;
 }
 
-function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
+function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
   shelf: Shelf;
   mine: string[];
   own: Status["own"];
   onAdd: (entry: CatalogBook) => void;
   onRemove: (id: string) => void;
+  onSearch: () => void;
   onWrite: (title: string) => void;
 }) {
   const [text, setText] = useState("");
@@ -277,14 +306,27 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
   const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const query = text.trim();
+  /** 목록을 만지기 시작했으면, 늦게 온 책 때문에 누르려던 줄이 바뀌지 않게 한다 */
+  const touched = useRef(false);
 
   useEffect(() => {
     if (!query) return;
     const stop = new AbortController();
+    const show = (result: CatalogResult, partial: boolean) => {
+      if (stop.signal.aborted) return;
+      setFound((now) => {
+        const shown = touched.current && now?.query === query && !("failed" in now) ? now.books.map(entryKey) : [];
+        const at = (b: CatalogBook) => (shown.indexOf(entryKey(b)) + 1 || shown.length + 1);
+        return { query, page: 1, partial, ...result, books: [...result.books].sort((a, b) => at(a) - at(b)) };
+      });
+    };
     const timer = setTimeout(async () => {
+      touched.current = false;
       try {
-        const result = await findBooks(query, 1, stop.signal);
-        if (!stop.signal.aborted) setFound({ query, page: 1, ...result });
+        const onPart = (books: CatalogBook[]) => show({ books, more: false, sample: false }, true);
+        const result = await findBooks(query, 1, { signal: stop.signal, onPart });
+        show(result, false);
+        if (!stop.signal.aborted) changeShelf((s) => fillPages(s, result.books));
       } catch {
         if (!stop.signal.aborted) setFound({ query, failed: true });
       }
@@ -312,7 +354,7 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
 
   // 다음 결과가 올 때까지 앞 결과를 그대로 두어 화면이 깜빡이지 않게 한다
   const books = query && found && !("failed" in found) ? found.books : [];
-  const settled = query !== "" && found?.query === query;
+  const settled = query !== "" && found?.query === query && !("partial" in found && found.partial);
   return (
     <>
       <input
@@ -325,7 +367,10 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
         enterKeyHint="search"
         maxLength={QUERY_MAX}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          onSearch();
+        }}
         // 검색은 이미 되어 있으니 Enter는 휴대폰 키보드를 내리는 데 쓴다
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
@@ -337,7 +382,23 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
           }
         }}
       />
-      <ul className="found">
+      {query && (
+        <div className="search-line">
+          <p role="status">{settled ? "" : "찾는 중…"}</p>
+          {(!settled || books.length > 0) && (
+            <button type="button" className="quiet" onClick={() => onWrite(query)}>
+              직접 적어 담기
+            </button>
+          )}
+        </div>
+      )}
+      <ul
+        className="found"
+        data-waiting={(!settled && found?.query !== query) || undefined}
+        onPointerMove={() => (touched.current = true)}
+        onPointerDown={() => (touched.current = true)}
+        onFocus={() => (touched.current = true)}
+      >
         {books.map((entry) => {
           const have = findOnShelf(shelf, entry);
           const isMine = have !== null && mine.includes(have.id);
@@ -396,14 +457,14 @@ function Search({ shelf, mine, own, onAdd, onRemove, onWrite }: {
         {settled && !("failed" in found) && books.length === 0 && (
           <p>
             ‘{query}’ 검색 결과가 없어요.
-            {found.exact && " 제목 전체나 지은이 이름을 띄어쓰기까지 똑같이 적으면 찾아져요."}
+            {found.exact ? " 제목 전체나 지은이 이름을 띄어쓰기까지 똑같이 적으면 찾아져요." : " 2022년 이후에 나온 책은 자료에 거의 없어요. 직접 적으면 바로 꽂혀요."}
           </p>
         )}
         {settled && !("failed" in found) && books.length > 0 && found.credit && <p>책 정보: {found.credit}</p>}
         {settled && !("failed" in found) && found.sample && <p>아직 책 정보를 연결하기 전이라 예시 책 몇십 권에서만 찾아요.</p>}
-        {settled && (
-          <button type="button" className="secondary" onClick={() => onWrite(query)}>
-            찾는 책이 없으면 직접 적기
+        {settled && books.length === 0 && (
+          <button type="button" className="primary" onClick={() => onWrite(query)}>
+            직접 적어 담기
           </button>
         )}
       </div>

@@ -23,11 +23,14 @@ export type BookPage = {
   exact?: boolean;
 };
 
+/** 다 모으기 전에 먼저 온 책을 보여 주고, 필요 없어진 검색을 그만두는 데 쓴다. */
+export type SearchOptions = { signal?: AbortSignal; onPart?: (books: CatalogBook[]) => void };
+
 export type BookSource = {
   /** 예시 자료면 화면에 그렇다고 알린다 */
   sample: boolean;
   /** page는 1부터 */
-  search(query: string, page: number): Promise<BookPage>;
+  search(query: string, page: number, options?: SearchOptions): Promise<BookPage>;
   find(isbn: string): Promise<CatalogBook | null>;
 };
 

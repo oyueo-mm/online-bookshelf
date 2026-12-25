@@ -33,6 +33,14 @@ export function findOnShelf(shelf: Shelf, entry: Pick<Entry, "isbn" | "title" | 
   return Object.values(shelf.books).find(same) ?? null;
 }
 
+/** 쪽수가 오기 전에 담은 책에 뒤늦게 온 쪽수를 채운다. 적어 둔 쪽수는 바꾸지 않는다. */
+export function fillPages(shelf: Shelf, entries: Pick<Entry, "isbn" | "pages">[]): Shelf {
+  const pages = new Map(entries.flatMap((e) => (e.isbn && e.pages ? [[e.isbn, e.pages] as const] : [])));
+  const late = Object.values(shelf.books).filter((b) => b.pages === null && b.isbn && pages.has(b.isbn));
+  if (!late.length) return shelf;
+  return { ...shelf, books: { ...shelf.books, ...Object.fromEntries(late.map((b) => [b.id, { ...b, pages: pages.get(b.isbn!)! }])) } };
+}
+
 export type Collected = { result: "added" | "bought" | "already"; bookId: string };
 
 /** 칸 끝에 꽂는다. 이미 있으면 그대로 두되, 찜한 책을 소장으로 담으면 소장으로 바꾼다. */

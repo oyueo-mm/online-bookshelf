@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lookup as lookupIn } from "./catalog/lookup";
 import { sampleSource } from "./catalog/sample-source";
 import type { BookSource, CatalogBook } from "./catalog/types";
-import { collect, DEFAULT_STATUS, findOnShelf, moveBooks, parseList, removeBooks, removeSample, setStatus, tally, toBook } from "./collect";
+import { collect, DEFAULT_STATUS, fillPages, findOnShelf, moveBooks, parseList, removeBooks, removeSample, setStatus, tally, toBook } from "./collect";
 import { toIsbn13 } from "./isbn";
 import { SAMPLE_SHELF } from "./sample";
 import { createScanGate, REPEAT_MS } from "./scan";
@@ -115,6 +115,17 @@ describe("연속 스캔", () => {
   it("띄엄띄엄 한 번씩 잘못 읽힌 번호는 믿지 않는다", () => {
     const gate = createScanGate();
     for (const t of [0, 1000, 2000, 3000]) expect(gate([isbn], t)).toEqual([]);
+  });
+});
+
+describe("늦게 온 쪽수", () => {
+  it("비어 있는 쪽수만 채우고, 채울 것이 없으면 그대로 둔다", () => {
+    const isbn = "9780306406157";
+    const [shelf, { bookId }] = collect(empty, toBook({ ...entry("가", isbn), pages: null }, DEFAULT_STATUS, "a"), "1");
+    const full = fillPages(shelf, [{ isbn, pages: 215 }]);
+    expect(full.books[bookId].pages).toBe(215);
+    expect(fillPages(full, [{ isbn, pages: 300 }])).toBe(full);
+    expect(fillPages(shelf, [{ isbn, pages: null }, { isbn: null, pages: 9 }])).toBe(shelf);
   });
 });
 

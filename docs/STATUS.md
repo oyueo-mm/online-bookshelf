@@ -16,6 +16,7 @@
 - **구조**: 책장 변경은 `src/lib/shelf.ts`, 책 생김새는 `src/lib/look.ts`(제목·저자·쪽수·대표 색으로 늘 같은 모습), 화면은 `src/components/`
 - **책 정보(배포한 주소)**: 호호가 GitHub Pages만 쓰기로 했다(2026-12-25). 서버 없이 화면에서 바로 부르는 공개 자료를 쓴다(`src/lib/catalog/open-source.ts`). 책은 Hugging Face가 조회해 주는 국립중앙도서관 도서 정보(약 792만 건, 공공누리 1유형)에서 제목·저자 일부와 번호로 찾고, 쪽수는 Open Library에 있으면 채운다. 2022년 무렵 이후 책은 거의 없어 직접 적어야 한다. 표지 주소·출판사·연도는 저장하지 않는다
 - **책 정보(서버로 띄울 때)**: `/api/books?q=&page=`가 국립중앙도서관 LOD(정확히 같은 제목·저자, 쪽수 있음)에서 찾고, `KAKAO_REST_API_KEY`나 `NL_API_KEY`가 있으면 함께 쓴다(`lookup.ts`). 키 연결은 실제 응답으로 확인하지 못했다. `BOOK_SOURCE=sample`이면 예시 자료만 쓴다. 저장소 변수 `BOOK_API_URL`을 넣으면 Pages도 그 서버에 묻는다. 지금은 쓰지 않는다
+- **찾기 속도**: 조회 하나가 1초에서 10초 넘게까지 걸려, 먼저 온 책부터 보여 주고(`onPart`) 나머지와 쪽수는 이어 채운다. 목록을 만지기 시작하면 있던 줄의 차례는 바꾸지 않는다. 띄어쓰기가 다른 제목은 맞는 책이 없을 때만 더 찾는다. 자료에 없는 책은 "직접 적어 담기"로 담고 바로 표지 사진을 올릴 수 있다
 - **담기와 상태**: 규칙은 `src/lib/collect.ts`(같은 책은 두 번 꽂지 않고, 찜한 책을 소장으로 담으면 소장으로 바뀐다), 연속 스캔은 `src/lib/scan.ts`(두 번 같게 읽혀야 담는다)와 `src/lib/barcode-reader.ts`(ZBar). 카메라는 https나 localhost에서만 켜진다
 - **미리보기**: `npm run preview:html`이 화면을 `preview/index.html` 하나로 묶는다
 - **리드미 그림**: `npm run readme:images`가 예시 책과 실제 화면으로 `docs/readme/`를 다시 만든다. 화면 모습이 바뀌면 돌린다(Playwright 필요, `scripts/readme/build.mjs` 첫머리 참고)
