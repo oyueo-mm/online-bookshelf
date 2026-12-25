@@ -389,7 +389,7 @@ function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
       />
       {query && (
         <div className="search-line">
-          <p role="status">{settled ? "" : slow === query && !books.length ? "책 정보가 늦게 와요. 기다리지 않고 적어도 돼요." : "찾는 중…"}</p>
+          <p role="status">{settled ? "" : slow === query && !books.length ? "책 정보가 늦게 와요." : "찾는 중…"}</p>
           {(!settled || books.length > 0) && (
             <button type="button" className="quiet" onClick={() => onWrite(query)}>
               직접 적어 담기
