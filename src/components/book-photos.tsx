@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { openPhoto } from "@/lib/photo-file";
-import { removePhoto, savePhoto, usePhotos, type PhotoKind, type PhotoRecord } from "@/lib/photos";
+import { hideFace, removePhoto, savePhoto, usePhotos, type PhotoKind, type Photo, type PhotoRecord } from "@/lib/photos";
 import { PhotoCropper } from "./photo-cropper";
 
 const KINDS: [PhotoKind, string][] = [
@@ -14,7 +14,7 @@ const KINDS: [PhotoKind, string][] = [
 export function BookPhotos({ bookId }: { bookId: string }) {
   const mine = usePhotos().get(bookId);
   const [crop, setCrop] = useState<{ kind: PhotoKind; source: HTMLCanvasElement } | null>(null);
-  const [removed, setRemoved] = useState<PhotoRecord | null>(null);
+  const [removed, setRemoved] = useState<Photo | null>(null);
   const [message, setMessage] = useState("");
 
   async function save(record: PhotoRecord) {
@@ -25,7 +25,7 @@ export function BookPhotos({ bookId }: { bookId: string }) {
 
   return (
     <div className="photos">
-      <p>실제 책 사진</p>
+      <p>실제 책 사진{Object.values(mine ?? {}).some((p) => p.auto) && " (알라딘·Open Library에서 찾은 사진. 다른 판이면 직접 찍어 바꿔 주세요)"}</p>
       {KINDS.map(([kind, name]) => (
         <div key={kind} className="photo-row">
           <label className="photo-pick">
@@ -54,7 +54,9 @@ export function BookPhotos({ bookId }: { bookId: string }) {
               type="button"
               aria-label={`${name} 사진 지우기`}
               onClick={async () => {
-                setRemoved(mine[kind]!);
+                const photo = mine[kind]!;
+                setRemoved(photo);
+                if (photo.auto) return hideFace(bookId, kind, true);
                 const gone = await removePhoto(bookId, kind);
                 setMessage(gone ? "" : "저장된 사진을 지우지 못했어요. 다시 해 주세요.");
               }}
@@ -72,6 +74,10 @@ export function BookPhotos({ bookId }: { bookId: string }) {
             className="quiet"
             onClick={() => {
               const { bookId: id, kind, blob, ratio, color } = removed;
+              if (removed.auto) {
+                setRemoved(null);
+                return void hideFace(id, kind, false);
+              }
               void save({ bookId: id, kind, blob, ratio, color });
             }}
           >

@@ -1,11 +1,14 @@
-import { lookOf } from "@/lib/look";
+import { contrast, lookOf } from "@/lib/look";
 import type { BookPhotos } from "@/lib/photos";
 import type { Book } from "@/lib/shelf";
 import { Cover, lookVars, photoVars } from "./cover";
 
-/** 표지 사진이 있으면 그 색을 대표 색으로 쓴다. */
-export const lookWith = (book: Book, photos?: BookPhotos) =>
-  lookOf({ ...book, color: photos?.cover?.color ?? book.color });
+/** 표지 사진이 있으면 책등을 그 왼쪽 끝 색으로 잇고, 표지에서 가장 넓은 색을 곁들인다. */
+export function lookWith(book: Book, photos?: BookPhotos) {
+  const cover = photos?.cover;
+  const look = lookOf({ ...book, color: cover?.edge ?? cover?.color ?? book.color });
+  return cover?.edge && contrast(cover.edge, cover.color) >= 1.8 ? { ...look, accent: cover.color } : look;
+}
 
 export function BookFace({ book, photos }: { book: Book; photos?: BookPhotos }) {
   const look = lookWith(book, photos);

@@ -2,7 +2,7 @@
 // - 책 찾기: 국립중앙도서관 도서 정보 약 792만 건(공공누리 제1유형)을 Hugging Face가 조회해 준다. 2022년 무렵 이후 책은 거의 없고 쪽수도 없다.
 //   https://huggingface.co/datasets/Bingsu/national_library_of_korea_book_info
 // - 쪽수, 없는 번호: Open Library. https://openlibrary.org/dev/docs/api/books
-// 묶음에 든 표지 주소와 소개 글은 이용 조건을 확인하지 못해 읽지 않는다.
+// 표지 주소는 알라딘 것만 검색 결과에 보여 주고 책등 사진을 찾는 데 쓴다(art.ts). 소개 글은 이용 조건을 확인하지 못해 읽지 않는다.
 import { toIsbn13 } from "../isbn";
 import { distinct } from "./distinct";
 import { readAuthor } from "./nl-source";
@@ -19,9 +19,9 @@ const PAGES_TIMEOUT_MS = 2000;
 const PATIENCE_MS = 3500;
 const SIZE = 30;
 
-type Row = Partial<Record<"isbn13" | "vol" | "title" | "author" | "publisher", string | null>>;
+export type Row = Partial<Record<"isbn13" | "vol" | "title" | "author" | "publisher" | "img_url", string | null>>;
 
-const squash = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+export const squash = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
 /** 글자와 숫자만 남기고 나머지는 "아무 한 글자"로 바꾼다. 조회문의 따옴표를 닫을 수도 없다. */
 const safe = (text: string) => text.replace(/[^\p{L}\p{N} ]/gu, "_");
@@ -38,21 +38,29 @@ export function readTitle(raw: string, vol = ""): string {
 /** "한강 (지은이), 아무개 (옮긴이)", "지은이: 한강,옮긴이: 아무개"도 지은이만 남긴다. */
 const readWriter = (raw: string) => readAuthor(raw.split(/\s*\((?:지은이|글|저자?|원작|엮은이)[^)]*\)|,\s*옮긴이\s*:/)[0]);
 
+/** 네이버 등의 작은 그림도 섞여 있어, 책장에 꽂을 때와 같은 알라딘 표지만 쓴다. */
+const coverUrl = ({ img_url: url }: Row) => (/^https?:\/\/image\.aladin\.co\.kr\//.test(url ?? "") ? url!.replace(/^http:/, "https:") : null);
+
 export function readRow(row: Row): CatalogBook | null {
   // 번호가 "9.788998244866e+12"처럼 온 것도 있다
   const isbn = toIsbn13(/e\+/.test(row.isbn13 ?? "") ? String(Number(row.isbn13)) : (row.isbn13 ?? ""));
   const title = readTitle(row.title ?? "", row.vol?.trim());
   // 978·979로 시작하지 않는 음반과 영상도 섞여 있다
   if (!isbn || !title) return null;
-  return { isbn, title, author: readWriter(row.author ?? ""), publisher: row.publisher?.trim() || null, pages: null, color: null, year: null, thumbnail: null };
+  return { isbn, title, author: readWriter(row.author ?? ""), publisher: row.publisher?.trim() || null, pages: null, color: null, year: null, thumbnail: coverUrl(row) };
 }
 
-async function rows(where: string, offset = 0): Promise<{ books: CatalogBook[]; total: number }> {
+export async function bookRows(where: string, offset = 0): Promise<{ list: Row[]; total: number }> {
   const params = new URLSearchParams({ ...DATASET, where, length: "100", offset: String(offset) });
   const res = await fetch(`${ROWS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`책 정보 응답 ${res.status}`);
   const json = (await res.json()) as { rows: { row: Row }[]; num_rows_total?: number };
-  return { books: json.rows.flatMap(({ row }) => readRow(row) ?? []), total: json.num_rows_total ?? 0 };
+  return { list: json.rows.map(({ row }) => row), total: json.num_rows_total ?? 0 };
+}
+
+async function rows(where: string, offset = 0): Promise<{ books: CatalogBook[]; total: number }> {
+  const { list, total } = await bookRows(where, offset);
+  return { books: list.flatMap((row) => readRow(row) ?? []), total };
 }
 
 /**
@@ -118,7 +126,8 @@ export function rank(books: CatalogBook[], query: string): CatalogBook[] {
   const q = squash(query);
   const copies = new Map<string | null, number>();
   for (const b of books) copies.set(b.isbn, (copies.get(b.isbn) ?? 0) + 1);
-  const list = distinct(books).map((book) => ({ book, title: squash(book.title), author: squash(book.author) }));
+  const pictures = new Map(books.flatMap((b) => (b.thumbnail ? [[b.isbn, b.thumbnail] as const] : [])));
+  const list = distinct(books).map((b) => ({ ...b, thumbnail: pictures.get(b.isbn) ?? null })).map((book) => ({ book, title: squash(book.title), author: squash(book.author) }));
   const byAuthor = list.filter((b) => b.author === q).length > list.filter((b) => b.title === q).length;
   const score = ({ title, author }: (typeof list)[number]) => {
     if (title === q) return byAuthor ? 1 : 0;
