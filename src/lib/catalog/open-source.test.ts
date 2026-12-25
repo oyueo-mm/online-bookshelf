@@ -116,6 +116,22 @@ it("먼저 온 책을 쪽수보다 먼저 보여 주고, 그만둔 검색은 보
   expect(none).not.toHaveBeenCalled();
 });
 
+it("도서관 자료가 멈추면 Open Library에서 찾은 한글 책으로 답하고 빠진 답이 있다고 알린다", async () => {
+  const docs = [
+    { title: "채식주의자", author_name: ["한강"], isbn: ["8936433598", "9788936433598"], number_of_pages_median: 192 },
+    { title: "Chakpyŏl haji annŭnda", isbn: ["9788954682152"] },
+    { title: "한강", isbn: ["9780306406157"] },
+  ];
+  fake(() => null, { docs });
+  const source = openSource();
+  const result = await lookup("채식주의자", source);
+  expect(result.books.map((b) => [b.isbn, b.title, b.pages])).toEqual([["9788936433598", "채식주의자", 192]]);
+  expect(result.missed).toBe(true);
+  fake(() => [boy], { docs });
+  expect((await lookup("채식주의자", source)).missed).toBe(true);
+  expect((await lookup("채식주의자", source, 1, { fresh: true })).missed).toBe(false);
+});
+
 it("띄어쓰기를 한두 군데 넣어 본다", () => {
   expect(spaced("가나다")).toEqual(["가나다", "가 나다", "가 나 다", "가나 다"]);
 });
