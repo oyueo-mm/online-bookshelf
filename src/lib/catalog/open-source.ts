@@ -2,7 +2,7 @@
 // - 책 찾기: 국립중앙도서관 도서 정보 약 792만 건(공공누리 제1유형)을 Hugging Face가 조회해 준다. 2022년 무렵 이후 책은 거의 없고 쪽수도 없다.
 //   https://huggingface.co/datasets/Bingsu/national_library_of_korea_book_info
 // - 쪽수, 없는 번호: Open Library. https://openlibrary.org/dev/docs/api/books
-// 묶음에 든 표지 주소와 소개 글은 이용 조건을 확인하지 못해 읽지 않는다.
+// 표지 주소는 책등 사진을 찾는 데만 쓴다(art.ts). 소개 글은 이용 조건을 확인하지 못해 읽지 않는다.
 import { toIsbn13 } from "../isbn";
 import { distinct } from "./distinct";
 import { readAuthor } from "./nl-source";
@@ -19,9 +19,9 @@ const PAGES_TIMEOUT_MS = 2000;
 const PATIENCE_MS = 3500;
 const SIZE = 30;
 
-type Row = Partial<Record<"isbn13" | "vol" | "title" | "author" | "publisher", string | null>>;
+export type Row = Partial<Record<"isbn13" | "vol" | "title" | "author" | "publisher" | "img_url", string | null>>;
 
-const squash = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+export const squash = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
 /** 글자와 숫자만 남기고 나머지는 "아무 한 글자"로 바꾼다. 조회문의 따옴표를 닫을 수도 없다. */
 const safe = (text: string) => text.replace(/[^\p{L}\p{N} ]/gu, "_");
@@ -47,12 +47,17 @@ export function readRow(row: Row): CatalogBook | null {
   return { isbn, title, author: readWriter(row.author ?? ""), publisher: row.publisher?.trim() || null, pages: null, color: null, year: null, thumbnail: null };
 }
 
-async function rows(where: string, offset = 0): Promise<{ books: CatalogBook[]; total: number }> {
+export async function bookRows(where: string, offset = 0): Promise<{ list: Row[]; total: number }> {
   const params = new URLSearchParams({ ...DATASET, where, length: "100", offset: String(offset) });
   const res = await fetch(`${ROWS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`책 정보 응답 ${res.status}`);
   const json = (await res.json()) as { rows: { row: Row }[]; num_rows_total?: number };
-  return { books: json.rows.flatMap(({ row }) => readRow(row) ?? []), total: json.num_rows_total ?? 0 };
+  return { list: json.rows.map(({ row }) => row), total: json.num_rows_total ?? 0 };
+}
+
+async function rows(where: string, offset = 0): Promise<{ books: CatalogBook[]; total: number }> {
+  const { list, total } = await bookRows(where, offset);
+  return { books: list.flatMap((row) => readRow(row) ?? []), total };
 }
 
 /**

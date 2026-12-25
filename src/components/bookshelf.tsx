@@ -5,6 +5,7 @@ import { moveSection, ORDERS, sortSection } from "@/lib/arrange";
 import { moveBooks, readThisYear, removeBooks, removeSample, setStatus, tally } from "@/lib/collect";
 import { changeRoom, propOf, useRoom, type Room } from "@/lib/room";
 import { findMine, type View } from "@/lib/find";
+import { useArt } from "@/lib/use-art";
 import { removePhoto, replacePhotos, usePhotos, type PhotoRecord } from "@/lib/photos";
 import { SAMPLE_SHELF } from "@/lib/sample";
 import {
@@ -146,6 +147,7 @@ export function Bookshelf() {
   const { shelf, dragging, onPointerDown } = useBookDrag(saved);
   const [open, setOpen] = useState<string | null>(null);
   const photos = usePhotos();
+  useArt(saved);
   const room = useRoom();
   const [view, setView] = useState<View | null>(null);
   const [query, setQuery] = useState("");

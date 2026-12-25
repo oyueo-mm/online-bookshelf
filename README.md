@@ -9,7 +9,7 @@
 
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/screens-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/screens-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/screens-dark.svg"><img src="docs/readme/screens-light.svg" alt="책장 선반에 세워 둔 휴대폰 화면. 책 한 권의 표지와 한마디, 책등이 꽂힌 내 책장, 헤세를 검색해 책을 담는 모습이 보입니다" width="100%"></picture>
 
-<sub>실제 서비스 화면입니다. 꽂힌 책은 예시이고 쪽수, 색, 한마디는 임의로 넣었습니다.</sub>
+<sub>실제 서비스 화면입니다. 꽂힌 책은 예시이고 쪽수, 색, 한마디는 임의로 넣었습니다. 저장소에는 실제 표지를 넣지 않아 그린 표지로 보이고, 서비스에서는 실제 표지와 책등이 꽂힙니다.</sub>
 
 </div>
 
@@ -46,7 +46,7 @@
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-next-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-next-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-next-dark.svg"><img src="docs/readme/h-next-light.svg" alt="다음에 꽂을 것" width="100%"></picture></h2>
 
-- **새로 나온 책과 쪽수 채우기**: 책은 국립중앙도서관 공개 자료에서 찾는데, 2022년 무렵 이후 책은 거의 없습니다. 없는 책은 직접 적거나 제목 목록을 붙여넣어 담을 수 있습니다. 찾는 말은 자료를 조회해 주는 Hugging Face로, 책 번호는 쪽수를 찾으려고 Open Library로도 보냅니다.
+- **새로 나온 책과 쪽수 채우기**: 책은 국립중앙도서관 공개 자료에서 찾는데, 2022년 무렵 이후 책은 거의 없습니다. 없는 책은 직접 적거나 제목 목록을 붙여넣어 담을 수 있습니다. 찾는 말은 자료를 조회해 주는 Hugging Face로, 책 번호는 쪽수를 찾으려고 Open Library로도 보냅니다. 표지와 책등 사진은 교보문고와 알라딘에서 바로 불러와 쓰는 브라우저에만 둡니다.
 - **공유**: 링크 하나로 책장을 보여 줍니다.
 - **어디서나 같은 책장**: 지금은 책장과 사진이 쓰는 브라우저 안에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업 파일을 내려받아 두세요.
 

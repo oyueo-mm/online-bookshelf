@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { isBlank, storeCover } from "@/lib/art";
 import { findBooks } from "@/lib/catalog/client";
 import { entryKey } from "@/lib/catalog/distinct";
 import { QUERY_MAX, type CatalogBook, type CatalogResult } from "@/lib/catalog/types";
@@ -249,13 +250,31 @@ export function AddBooks({ shelf, onClose }: { shelf: Shelf; onClose: () => void
 type Found = ({ query: string; page: number } & CatalogResult) | { query: string; failed: true };
 
 /** 검색 결과의 표지. 받은 그림은 저장하지 않고, 없거나 안 열리면 직접 그린 표지를 보여 준다. */
+/** 서점에 표지가 없는 책이면 한 가지 색 그림이 온다. */
+function looksBlank(image: HTMLImageElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 12;
+  const context = canvas.getContext("2d")!;
+  context.drawImage(image, 0, 0, 12, 12);
+  return isBlank(context.getImageData(0, 0, 12, 12).data);
+}
+
 function FoundCover({ entry }: { entry: CatalogBook }) {
   const [broken, setBroken] = useState(false);
-  if (entry.thumbnail && !broken) {
+  const src = entry.thumbnail ?? (entry.isbn && storeCover(entry.isbn, 200));
+  if (src && !broken) {
     return (
       // 외부 그림을 우리 서버에 저장하지 않으려고 next/image를 쓰지 않는다
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={entry.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        crossOrigin={entry.thumbnail ? undefined : "anonymous"}
+        referrerPolicy="no-referrer"
+        onLoad={(e) => !entry.thumbnail && looksBlank(e.currentTarget) && setBroken(true)}
+        onError={() => setBroken(true)}
+      />
     );
   }
   const book = toBook(entry, DEFAULT_STATUS, "preview");

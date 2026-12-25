@@ -69,7 +69,7 @@ export const inkOn = (color: string) =>
 /** 쪽수를 모르면 250쪽쯤으로 본다. */
 export function spineWidth(pages: number | null): number {
   const p = pages && pages > 0 ? pages : 250;
-  return Math.round(Math.max(24, Math.min(66, 17 + p * 0.048)));
+  return Math.round(Math.max(21, Math.min(62, 13 + p * 0.044)));
 }
 
 /** 세로로 썼을 때의 길이. 한글은 한 글자가 한 칸, 로마자·숫자·빈칸은 그 절반쯤이다. */
