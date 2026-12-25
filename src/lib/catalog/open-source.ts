@@ -1,7 +1,8 @@
 // 서버 없이 화면에서 바로 부르는 책 정보. 키가 없고 다른 사이트의 화면에서 불러도 된다(CORS 허용, 2026-12-25 확인).
 // - 책 찾기: 국립중앙도서관 도서 정보 약 792만 건(공공누리 제1유형)을 Hugging Face가 조회해 준다. 2022년 무렵 이후 책은 거의 없고 쪽수도 없다.
 //   https://huggingface.co/datasets/Bingsu/national_library_of_korea_book_info
-// - 쪽수, 없는 번호: Open Library. https://openlibrary.org/dev/docs/api/books
+// - 쪽수, 없는 번호, 도서관 자료가 늦거나 멈췄을 때의 찾기: Open Library. 한국 책은 적지만 0.5초 안팎에 답한다.
+//   https://openlibrary.org/dev/docs/api/books , https://openlibrary.org/dev/docs/api/search
 // 표지 주소는 알라딘 것만 검색 결과에 보여 주고 책등 사진을 찾는 데 쓴다(art.ts). 소개 글은 이용 조건을 확인하지 못해 읽지 않는다.
 import { toIsbn13 } from "../isbn";
 import { distinct } from "./distinct";
@@ -11,7 +12,8 @@ import type { BookSource, CatalogBook, SearchOptions } from "./types";
 const ROWS = "https://datasets-server.huggingface.co/filter";
 const DATASET = { dataset: "Bingsu/national_library_of_korea_book_info", config: "default", split: "train" };
 const PAGES = "https://openlibrary.org/api/books";
-const CREDIT = "국립중앙도서관 도서 정보(Hugging Face), 쪽수는 Open Library";
+const SEARCH = "https://openlibrary.org/search.json";
+const CREDIT = "국립중앙도서관 도서 정보(Hugging Face), Open Library";
 const TIMEOUT_MS = 12000;
 /** 쪽수는 없어도 책을 담을 수 있으니 오래 기다리지 않는다. */
 const PAGES_TIMEOUT_MS = 2000;
@@ -52,11 +54,15 @@ export function readRow(row: Row): CatalogBook | null {
   return { isbn, title, author: readWriter(row.author ?? ""), publisher: row.publisher?.trim() || null, pages: null, color: null, year: null, thumbnail: coverUrl(row) };
 }
 
+/** 오래된 사파리에는 AbortSignal.any가 없어, 그때는 시간만 잰다. */
+function until(ms: number, signal?: AbortSignal): AbortSignal {
+  const limit = AbortSignal.timeout(ms);
+  return signal && "any" in AbortSignal ? AbortSignal.any([limit, signal]) : limit;
+}
+
 export async function bookRows(where: string, offset = 0, signal?: AbortSignal): Promise<{ list: Row[]; total: number }> {
   const params = new URLSearchParams({ ...DATASET, where, length: "100", offset: String(offset) });
-  const limit = AbortSignal.timeout(TIMEOUT_MS);
-  // 오래된 사파리에는 AbortSignal.any가 없다
-  const res = await fetch(`${ROWS}?${params}`, { signal: signal && "any" in AbortSignal ? AbortSignal.any([limit, signal]) : limit });
+  const res = await fetch(`${ROWS}?${params}`, { signal: until(TIMEOUT_MS, signal) });
   if (!res.ok) throw new Error(`책 정보 응답 ${res.status}`);
   const json = (await res.json()) as { rows: { row: Row }[]; num_rows_total?: number };
   return { list: json.rows.map(({ row }) => row), total: json.num_rows_total ?? 0 };
@@ -67,11 +73,19 @@ async function rows(where: string, offset = 0, signal?: AbortSignal): Promise<{ 
   return { books: list.flatMap((row) => readRow(row) ?? []), total };
 }
 
+type Ask = {
+  /** 도서관 자료에 물을 조건. 없으면 Open Library에 찾는 말을 묻는다 */
+  where?: string;
+  deep?: boolean;
+  keep?: (b: CatalogBook) => boolean;
+};
+type Gathered = { books: CatalogBook[]; missed: boolean };
+
 /**
- * 한꺼번에 묻고 먼저 온 답부터 모은다. 하나가 느리거나 실패해도 나머지로 답하고, 모두 실패했을 때만 오류를 낸다.
+ * 한꺼번에 묻고 먼저 온 답부터 모은다. 하나가 느리거나 실패해도 나머지로 답하고, 찾은 책 없이 도서관 자료가 모두 실패했을 때만 오류를 낸다.
  * 한 번에 100줄까지 오는데 같은 책이 여러 줄이라, deep이면 300줄까지 이어 받는다.
  */
-function gather(asks: { where: string; deep?: boolean; keep?: (b: CatalogBook) => boolean }[], { signal, onPart }: SearchOptions): Promise<CatalogBook[]> {
+function gather(query: string, asks: Ask[], { signal, onPart }: SearchOptions): Promise<Gathered> {
   return new Promise((resolve, reject) => {
     const found: CatalogBook[][] = [];
     let answered = false;
@@ -86,17 +100,18 @@ function gather(asks: { where: string; deep?: boolean; keep?: (b: CatalogBook) =
         if (!signal?.aborted) onPart(found.flat());
       }, SETTLE_MS);
     };
-    const finish = () => found.some((list) => list.length) && resolve(found.flat());
-    const take = async (slot: number, where: string, keep: (b: CatalogBook) => boolean, offset = 0) => {
+    // Open Library에는 한국 책이 적으므로, 그 답만으로는 끝내지 않는다
+    const finish = () => asks.some(({ where }, i) => where && found[i]?.length) && resolve({ books: found.flat(), missed: false });
+    const take = async (slot: number, where: string | undefined, keep: (b: CatalogBook) => boolean, offset = 0) => {
       try {
-        const { books, total } = await rows(where, offset, signal);
-        answered = true;
+        const { books, total } = where ? await rows(where, offset, signal) : await openSearch(query, signal);
+        if (where) answered = true;
         found[slot] = [...(found[slot] ?? []), ...books.filter(keep)];
         if (late) finish();
         else show();
         return total;
       } catch (error) {
-        failure = error;
+        if (where) failure = error;
         return 0;
       }
     };
@@ -111,10 +126,28 @@ function gather(asks: { where: string; deep?: boolean; keep?: (b: CatalogBook) =
     void Promise.all(jobs).then(() => {
       clearTimeout(timer);
       clearTimeout(soon);
-      if (answered) resolve(found.flat());
+      const books = found.flat();
+      if (answered || books.length) resolve({ books, missed: failure !== undefined });
       else reject(failure);
     });
   });
+}
+
+type OpenDoc = { title?: string; author_name?: string[]; isbn?: string[]; publisher?: string[]; number_of_pages_median?: number };
+
+/** 한국 번호가 있고 제목이 한글인 책만 쓴다. 로마자로 옮긴 제목은 책등에 쓸 수 없다. */
+export function readDoc({ title = "", author_name: authors, isbn = [], publisher, number_of_pages_median: pages }: OpenDoc): CatalogBook | null {
+  const korean = isbn.map(toIsbn13).find((n) => n && /^(97911|97889)/.test(n));
+  if (!korean || !/[가-힣]/.test(title)) return null;
+  return { isbn: korean, title: readTitle(title), author: authors?.[0] ?? "", publisher: publisher?.[0] ?? null, pages: pages || null, color: null, year: null, thumbnail: null };
+}
+
+async function openSearch(query: string, signal?: AbortSignal): Promise<{ books: CatalogBook[]; total: number }> {
+  const params = new URLSearchParams({ q: query, limit: "30", fields: "title,author_name,isbn,publisher,number_of_pages_median" });
+  const res = await fetch(`${SEARCH}?${params}`, { signal: until(TIMEOUT_MS, signal) });
+  if (!res.ok) throw new Error(`Open Library 응답 ${res.status}`);
+  const { docs = [] } = (await res.json()) as { docs?: OpenDoc[] };
+  return { books: docs.flatMap((d) => readDoc(d) ?? []), total: 0 };
 }
 
 type OpenBook = { title?: string; authors?: { name: string }[]; publishers?: { name: string }[]; number_of_pages?: number };
@@ -160,7 +193,7 @@ export function rank(books: CatalogBook[], query: string): CatalogBook[] {
 async function withPages(books: CatalogBook[]): Promise<CatalogBook[]> {
   const isbns = books.map((b) => b.isbn!);
   const extra = Object.assign({}, ...(await Promise.all([openLibrary(isbns.slice(0, 100)), openLibrary(isbns.slice(100, 200))])));
-  const filled = books.map((b) => ({ ...b, pages: pagesOf(extra[`ISBN:${b.isbn}`]) }));
+  const filled = books.map((b) => ({ ...b, pages: pagesOf(extra[`ISBN:${b.isbn}`]) ?? b.pages }));
   const groups = new Map<string, CatalogBook[]>();
   for (const book of filled) {
     const key = `${squash(book.title)}|${squash(book.author)}`;
@@ -179,62 +212,66 @@ export function spaced(word: string): string[] {
   return out;
 }
 
-async function collect(query: string, options: SearchOptions): Promise<CatalogBook[]> {
+async function collect(query: string, options: SearchOptions): Promise<Gathered> {
   const q = safe(query).trim().replace(/\s+/g, " ");
-  if (!squash(q)) return [];
+  if (!squash(q)) return { books: [], missed: false };
   const words = q.split(" ").map((w) => `("title" LIKE '%${w}%' OR "author" LIKE '%${w}%')`);
   const onPart = options.onPart && ((books: CatalogBook[]) => options.onPart!(rank(books, query).slice(0, SIZE)));
-  const ask = async (asks: Parameters<typeof gather>[0]) => rank(await gather(asks, { ...options, onPart }), query);
+  const ask = async (asks: Ask[]): Promise<Gathered> => {
+    const { books, missed } = await gather(query, asks, { ...options, onPart });
+    return { books: rank(books, query), missed };
+  };
   // 한 번에 100줄까지만 와서, 꼭 맞는 책이 흔한 말에 묻히지 않게 따로 묻는다
   const found = await ask([
     { where: `"title"='${q}' OR "title" LIKE '${q} %' OR "title" LIKE '${q}:%'`, deep: true },
     { where: `"author"='${q}' OR "author" LIKE '${q} %' OR "author" LIKE '%: ${q}' OR "author" LIKE '%: ${q} %'`, deep: true },
     { where: words.join(" AND ") },
+    {},
   ]);
   const word = squash(query);
-  if (found.length || word.length < 4) return found;
+  if (found.books.length || word.length < 4) return found;
   // 띄어쓰기가 다를 때만 더 찾는다. 글자 사이를 모두 벌리는 조회는 10초를 넘기도 해서 맨 나중에 묻는다
   if (word.length <= 10) {
-    const near = await ask([{ where: spaced(word).map((t) => `"title" LIKE '${t}%'`).join(" OR ") }]).catch(() => []);
-    if (near.length) return near;
+    const near = await ask([{ where: spaced(word).map((t) => `"title" LIKE '${t}%'`).join(" OR ") }]).catch(() => null);
+    if (near?.books.length) return near;
   }
   return ask([{ where: `"title" LIKE '%${[...word].join("%")}%'`, keep: (b) => squash(b.title).includes(word) }]);
 }
 
 export function openSource(): BookSource {
   // "결과 더 보기"는 이미 받은 목록에서 이어 보여 준다
-  let last: { query: string; books: Promise<CatalogBook[]> } | null = null;
+  let last: { query: string; books: Promise<Gathered> } | null = null;
   return {
     sample: false,
     async search(query, page, options = {}) {
-      if (last?.query !== query) {
-        const books = collect(query, options).then((list) => {
+      if (last?.query !== query || options.fresh) {
+        const books = collect(query, options).then(async (got) => {
           // 쪽수는 늦게 와도 되니 책부터 보여 준다
-          if (!options.signal?.aborted) options.onPart?.(list.slice(0, SIZE));
-          return withPages(list);
+          if (!options.signal?.aborted) options.onPart?.(got.books.slice(0, SIZE));
+          return { books: await withPages(got.books), missed: got.missed };
         });
         last = { query, books };
       }
       const mine = last;
-      const all = await mine.books.catch((error) => {
+      const { books: all, missed } = await mine.books.catch((error) => {
         // 실패한 답을 붙들고 있으면 "다시 찾기"가 소용없다
         if (last === mine) last = null;
         throw error;
       });
-      return { books: all.slice((page - 1) * SIZE, page * SIZE), more: all.length > page * SIZE, credit: CREDIT };
+      return { books: all.slice((page - 1) * SIZE, page * SIZE), more: all.length > page * SIZE, credit: CREDIT, missed };
     },
     async find(isbn) {
-      const [found, extra] = await Promise.allSettled([
-        rows(`"isbn13"='${isbn}' OR "isbn13"='${Number(isbn).toExponential()}'`),
-        openLibrary([isbn]),
-      ]);
-      const more = extra.status === "fulfilled" ? extra.value[`ISBN:${isbn}`] : undefined;
+      const asked = rows(`"isbn13"='${isbn}' OR "isbn13"='${Number(isbn).toExponential()}'`);
+      const more = (await openLibrary([isbn]))[`ISBN:${isbn}`];
+      const known = more?.title && (!/^(97911|97889)/.test(isbn) || /[가-힣]/.test(more.title));
+      // Open Library에 있으면 도서관 자료가 늦을 때 오래 세워 두지 않는다
+      const late = new Promise<never>((_, reject) => known && setTimeout(() => reject(new Error("책 정보가 늦음")), PATIENCE_MS));
+      const [found] = await Promise.allSettled([Promise.race([asked, late])]);
       if (found.status === "fulfilled" && found.value.books[0]) return { ...found.value.books[0], pages: pagesOf(more) };
       // 새 책은 Open Library에만 있기도 하다. 한국 책 제목이 로마자로만 있으면 쓰지 않는다
-      const korean = /^(97911|97889)/.test(isbn);
-      if (more?.title && (!korean || /[가-힣]/.test(more.title))) {
+      if (known) {
         return {
-          isbn, title: more.title, author: more.authors?.[0]?.name ?? "", publisher: more.publishers?.[0]?.name ?? null,
+          isbn, title: more.title!, author: more.authors?.[0]?.name ?? "", publisher: more.publishers?.[0]?.name ?? null,
           pages: pagesOf(more), color: null, year: null, thumbnail: null,
         };
       }

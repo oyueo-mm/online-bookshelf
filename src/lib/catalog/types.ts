@@ -21,10 +21,12 @@ export type BookPage = {
   credit?: string;
   /** 제목이나 저자가 정확히 같아야 찾는 출처인지 */
   exact?: boolean;
+  /** 답하지 않은 출처가 있어 빠진 책이 있을 수 있는지 */
+  missed?: boolean;
 };
 
-/** 다 모으기 전에 먼저 온 책을 보여 주고, 필요 없어진 검색을 그만두는 데 쓴다. */
-export type SearchOptions = { signal?: AbortSignal; onPart?: (books: CatalogBook[]) => void };
+/** 필요 없어진 검색을 그만두고(signal), 다 모으기 전에 먼저 온 책을 보여 주고(onPart), 받아 둔 답 대신 새로 묻는다(fresh). */
+export type SearchOptions = { signal?: AbortSignal; onPart?: (books: CatalogBook[]) => void; fresh?: boolean };
 
 export type BookSource = {
   /** 예시 자료면 화면에 그렇다고 알린다 */

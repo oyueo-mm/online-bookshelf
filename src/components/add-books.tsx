@@ -31,7 +31,9 @@ import { BookPhotos } from "./book-photos";
 import { Cover } from "./cover";
 import { Scanner } from "./scanner";
 
-const PAUSE_MS = 250;
+const PAUSE_MS = 350;
+/** 이만큼 기다려도 책이 없으면 기다리지 않아도 된다고 알린다 */
+const SLOW_MS = 4000;
 type Draft = { isbn: string | null; title: string };
 type Scan = { isbn: string; state: "looking" | "missing" | "error" | Collected["result"]; title?: string; bookId?: string };
 
@@ -305,6 +307,7 @@ function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
   const [found, setFound] = useState<Found | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [slow, setSlow] = useState("");
   const query = text.trim();
   /** 목록을 만지기 시작했으면, 늦게 온 책 때문에 누르려던 줄이 바뀌지 않게 한다 */
   const touched = useRef(false);
@@ -324,15 +327,17 @@ function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
       touched.current = false;
       try {
         const onPart = (books: CatalogBook[]) => show({ books, more: false, sample: false }, true);
-        const result = await findBooks(query, 1, { signal: stop.signal, onPart });
+        const result = await findBooks(query, 1, { signal: stop.signal, onPart, fresh: attempt > 0 });
         show(result, false);
         if (!stop.signal.aborted) changeShelf((s) => fillPages(s, result.books));
       } catch {
         if (!stop.signal.aborted) setFound({ query, failed: true });
       }
     }, PAUSE_MS);
+    const late = setTimeout(() => setSlow(query), SLOW_MS);
     return () => {
       clearTimeout(timer);
+      clearTimeout(late);
       stop.abort();
     };
   }, [query, attempt]);
@@ -352,8 +357,8 @@ function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
     }
   }
 
-  // 다음 결과가 올 때까지 앞 결과를 그대로 두어 화면이 깜빡이지 않게 한다
-  const books = query && found && !("failed" in found) ? found.books : [];
+  // 다음 결과가 올 때까지 앞 결과를 그대로 두어 화면이 깜빡이지 않게 하되, 오래 걸리면 지금 찾는 책으로 오해하지 않게 치운다
+  const books = query && found && !("failed" in found) && (found.query === query || slow !== query) ? found.books : [];
   const settled = query !== "" && found?.query === query && !("partial" in found && found.partial);
   return (
     <>
@@ -384,7 +389,7 @@ function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
       />
       {query && (
         <div className="search-line">
-          <p role="status">{settled ? "" : "찾는 중…"}</p>
+          <p role="status">{settled ? "" : slow === query && !books.length ? "책 정보가 늦게 와요." : "찾는 중…"}</p>
           {(!settled || books.length > 0) && (
             <button type="button" className="quiet" onClick={() => onWrite(query)}>
               직접 적어 담기
@@ -454,7 +459,15 @@ function Search({ shelf, mine, own, onAdd, onRemove, onSearch, onWrite }: {
             </button>
           </>
         )}
-        {settled && !("failed" in found) && books.length === 0 && (
+        {settled && !("failed" in found) && found.missed && (
+          <>
+            <p>책 정보를 주는 곳이 다 답하지 않아 빠진 책이 있을 수 있어요.</p>
+            <button type="button" className="secondary" onClick={() => setAttempt((n) => n + 1)}>
+              다시 찾기
+            </button>
+          </>
+        )}
+        {settled && !("failed" in found) && !found.missed && books.length === 0 && (
           <p>
             ‘{query}’ 검색 결과가 없어요.
             {found.exact ? " 제목 전체나 지은이 이름을 띄어쓰기까지 똑같이 적으면 찾아져요." : " 2022년 이후에 나온 책은 자료에 거의 없어요. 직접 적으면 바로 꽂혀요."}

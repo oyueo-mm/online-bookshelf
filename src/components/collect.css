@@ -223,7 +223,7 @@
 #add-query { position: sticky; z-index: 2; top: 0; box-shadow: 0 -14px 0 10px var(--panel); }
 .add-head .close { top: 14px; }
 .search-line { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-left: 2px; color: var(--soft); font-size: 14px; }
-.search-line .quiet { margin-left: auto; color: var(--text); font-size: 15px; }
+.search-line .quiet { flex: none; margin-left: auto; color: var(--text); font-size: 15px; }
 .found { transition: opacity 0.15s; }
 .found[data-waiting] { opacity: 0.45; }
 .wrote { margin-bottom: 26px; padding: 12px 14px 0; border: 1px solid var(--line); border-radius: 12px; word-break: keep-all; }
