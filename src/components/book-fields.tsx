@@ -8,9 +8,9 @@ export function BookFields({ id, title, author, pages, autoFocus }: Fields & { i
   return (
     <>
       <label htmlFor={`${id}-title`}>제목</label>
-      <input id={`${id}-title`} name="title" className="field" defaultValue={title} maxLength={100} required autoFocus={autoFocus} autoComplete="off" />
+      <input id={`${id}-title`} name="title" className="field" defaultValue={title} maxLength={100} required autoFocus={autoFocus && !title} autoComplete="off" />
       <label htmlFor={`${id}-author`}>저자</label>
-      <input id={`${id}-author`} name="author" className="field" defaultValue={author} maxLength={60} autoComplete="off" />
+      <input id={`${id}-author`} name="author" className="field" defaultValue={author} maxLength={60} autoFocus={autoFocus && title !== ""} autoComplete="off" />
       <label htmlFor={`${id}-pages`}>쪽수 (책등 두께가 돼요)</label>
       <input id={`${id}-pages`} name="pages" type="number" className="field" defaultValue={pages ?? ""} min={1} max={9999} inputMode="numeric" />
     </>

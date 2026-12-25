@@ -27,7 +27,7 @@
   font-size: 16px;
   cursor: pointer;
 }
-.book-info .photo-pick { position: relative; flex: 1; color: var(--text); font-size: 16px; }
+:is(.book-info, .wrote) .photo-pick { position: relative; flex: 1; color: var(--text); font-size: 16px; }
 .photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 .photo-pick:focus-within { outline: 3px solid light-dark(#2a48a5, #9db4ff); outline-offset: 2px; }
 

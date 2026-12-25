@@ -150,7 +150,11 @@ export function BookDialog({ shelf, bookId, within, onOpen, onClose, onRemove }:
             />
             표지가 보이게 세우기
           </label>
-          <BookPhotos bookId={bookId} />
+          {/* 사진은 저절로 찾아 꽂으므로 바꿀 때만 펼친다 */}
+          <details className="book-edit">
+            <summary>표지·책등 사진 {photos?.cover ? "바꾸기" : "올리기"}</summary>
+            <BookPhotos bookId={bookId} />
+          </details>
           <BookEdit book={book} />
           <button type="button" className="quiet" onClick={onRemove}>
             책장에서 빼기

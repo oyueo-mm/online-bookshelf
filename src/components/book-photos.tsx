@@ -25,7 +25,7 @@ export function BookPhotos({ bookId }: { bookId: string }) {
 
   return (
     <div className="photos">
-      <p>실제 책 사진{Object.values(mine ?? {}).some((p) => p.auto) && " (알라딘·Open Library에서 찾은 사진. 다른 판이면 직접 찍어 바꿔 주세요)"}</p>
+      {Object.values(mine ?? {}).some((p) => p.auto) && <p>알라딘·Open Library에서 찾은 사진이에요. 다른 판이면 직접 찍어 바꿔 주세요.</p>}
       {KINDS.map(([kind, name]) => (
         <div key={kind} className="photo-row">
           <label className="photo-pick">

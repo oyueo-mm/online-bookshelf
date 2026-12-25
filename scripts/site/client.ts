@@ -2,10 +2,10 @@
 import { askBooks } from "@/lib/catalog/ask";
 import { lookup } from "@/lib/catalog/lookup";
 import { openSource } from "@/lib/catalog/open-source";
-import type { CatalogResult } from "@/lib/catalog/types";
+import type { CatalogResult, SearchOptions } from "@/lib/catalog/types";
 
 const SERVER = import.meta.env.VITE_BOOK_API_URL?.replace(/\/$/, "");
 const source = openSource();
 
-export const findBooks = (query: string, page?: number, signal?: AbortSignal): Promise<CatalogResult> =>
-  SERVER ? askBooks(SERVER, query, page, signal) : lookup(query, source, page);
+export const findBooks = (query: string, page?: number, options?: SearchOptions): Promise<CatalogResult> =>
+  SERVER ? askBooks(SERVER, query, page, options?.signal) : lookup(query, source, page, options);

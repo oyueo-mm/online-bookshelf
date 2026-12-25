@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { moveBook, type Shelf } from "@/lib/shelf";
-import { changeShelf } from "@/lib/store";
 
 const HOLD_MS = 280;
 const SLOP = 8;
@@ -38,9 +37,9 @@ function findSpot(x: number, y: number, bookId: string) {
 
 /**
  * 책 끌어 옮기기. 마우스는 바로, 손가락은 잠깐 누르고 있으면 시작한다(그 전에 움직이면 화면 스크롤).
- * 끄는 동안의 배치는 draft로만 보여 주고, 놓을 때 한 번 저장한다.
+ * 끄는 동안의 배치는 draft로만 보여 주고, 놓을 때 onDrop에 한 번 넘긴다.
  */
-export function useBookDrag(shelf: Shelf) {
+export function useBookDrag(shelf: Shelf, onDrop: (bookId: string, change: (shelf: Shelf) => Shelf) => void) {
   const [drag, setDrag] = useState<{ bookId: string; draft: Shelf } | null>(null);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
@@ -105,7 +104,7 @@ export function useBookDrag(shelf: Shelf) {
       ghost.remove();
       const spot = draft.sections.find((s) => s.bookIds.includes(bookId));
       // 끄는 사이에 다른 탭에서 바뀐 것까지 덮어쓰지 않도록 이 책의 자리만 옮긴다
-      if (save && spot && draft !== shelf) changeShelf((s) => moveBook(s, bookId, spot.id, spot.bookIds.indexOf(bookId)));
+      if (save && spot && draft !== shelf) onDrop(bookId, (s) => moveBook(s, bookId, spot.id, spot.bookIds.indexOf(bookId)));
       setDrag(null);
       // 놓는 순간의 클릭이 책을 여는 것을 막는다
       const block = (ev: Event) => {

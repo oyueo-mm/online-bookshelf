@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { lookup } from "./lookup";
-import { openSource, rank, readRow, readTitle } from "./open-source";
+import { openSource, rank, readRow, readTitle, spaced } from "./open-source";
 
 const row = (isbn13: string, title: string, author: string, vol: string | null = null) => ({ row: { isbn13, title, author, vol, publisher: "창비" } });
 // 2026-12-25에 실제로 받은 값
@@ -44,10 +44,11 @@ it("꼭 맞는 책을 앞에 두고 쪽수를 채우며, 더 보기는 다시 �
   expect(first.books[0]).toMatchObject({ title: "소년이 온다", author: "한강", pages: 215 });
   expect(first).toMatchObject({ sample: false, more: true });
   expect(first.books).toHaveLength(30);
+  const before = asked.length;
   const second = await lookup("소년이 온다", source, 2);
   expect(second.books).toHaveLength(11);
   expect(second.more).toBe(false);
-  expect(asked).toHaveLength(4);
+  expect(asked).toHaveLength(before);
 });
 
 it("저자가 같은 책이 이름만 비슷한 단체보다 앞선다", () => {
@@ -100,6 +101,23 @@ it("100줄이 넘는 제목은 이어 받는다", async () => {
   });
   expect((await lookup("소년이 온다", openSource())).books).toHaveLength(1);
   expect(offsets).toEqual(["0", "100"]);
+});
+
+it("먼저 온 책을 쪽수보다 먼저 보여 주고, 그만둔 검색은 보여 주지 않는다", async () => {
+  fake(() => [boy], { "ISBN:9788936434120": { number_of_pages: 215 } });
+  const parts: (number | null)[] = [];
+  const done = await lookup("소년이 온다", openSource(), 1, { onPart: (books) => parts.push(books[0].pages) });
+  expect(parts[0]).toBeNull();
+  expect(done.books[0].pages).toBe(215);
+  const stop = new AbortController();
+  const none = vi.fn();
+  stop.abort();
+  await lookup("소년이 온다", openSource(), 1, { signal: stop.signal, onPart: none });
+  expect(none).not.toHaveBeenCalled();
+});
+
+it("띄어쓰기를 한두 군데 넣어 본다", () => {
+  expect(spaced("가나다")).toEqual(["가나다", "가 나다", "가 나 다", "가나 다"]);
 });
 
 it("하나가 실패하거나 답이 없어도 나머지로 답한다", async () => {

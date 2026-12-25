@@ -146,7 +146,6 @@ export function Bookshelf() {
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
   }, [kept]);
-  const { shelf, dragging, onPointerDown } = useBookDrag(saved);
   const [open, setOpen] = useState<string | null>(null);
   const photos = usePhotos();
   useArt(saved);
@@ -188,12 +187,16 @@ export function Bookshelf() {
   const canUndo = notice?.after === saved;
   /** 책장을 바꾸고 잠시 되돌릴 수 있게 한다. */
   const apply = (text: string, change: (shelf: Shelf) => Shelf, gone: string[] = []) => {
-    if (notice) dropPhotos(notice);
     const before = latestShelf();
     const after = change(before);
+    if (after === before) return;
+    if (notice) dropPhotos(notice);
     saveShelf(after);
     setNotice({ text, before, after, gone });
   };
+
+  // 누르려다 살짝 끌린 책도 바로 제자리로 돌릴 수 있게 한다
+  const { shelf, dragging, onPointerDown } = useBookDrag(saved, (id, change) => apply(`‘${saved.books[id].title}’ 옮겼어요`, change));
 
   const openBackup = () => {
     // 뺀 책의 사진을 먼저 정리해, 곧 불러올 사진을 뒤늦게 지우는 일이 없게 한다
