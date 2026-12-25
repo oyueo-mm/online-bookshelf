@@ -20,8 +20,8 @@ export const readAuthor = (v: unknown) =>
   text(v)
     .split(";")[0]
     .replace(/^[^:]*:\s*/, "")
+    .replace(/\s+\[?(지음|저|글|지은이|엮음|편|편저|글·그림|글ㆍ그림|원작|만듦)\]?\s*$/, "")
     .replace(/^\[|\]$/g, "")
-    .replace(/\s+(지음|저|글|지은이|엮음|편|편저|글·그림|글ㆍ그림)$/, "")
     .replace(/\s*,\s*/g, ", ")
     .trim();
 

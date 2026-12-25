@@ -1,0 +1,165 @@
+// 서버 없이 화면에서 바로 부르는 책 정보. 키가 없고 다른 사이트의 화면에서 불러도 된다(CORS 허용, 2026-12-25 확인).
+// - 책 찾기: 국립중앙도서관 도서 정보 약 792만 건(공공누리 제1유형)을 Hugging Face가 조회해 준다. 2022년 무렵 이후 책은 거의 없고 쪽수도 없다.
+//   https://huggingface.co/datasets/Bingsu/national_library_of_korea_book_info
+// - 쪽수, 없는 번호: Open Library. https://openlibrary.org/dev/docs/api/books
+// 묶음에 든 표지 주소와 소개 글은 이용 조건을 확인하지 못해 읽지 않는다.
+import { toIsbn13 } from "../isbn";
+import { distinct } from "./distinct";
+import { readAuthor } from "./nl-source";
+import type { BookSource, CatalogBook } from "./types";
+
+const ROWS = "https://datasets-server.huggingface.co/filter";
+const DATASET = { dataset: "Bingsu/national_library_of_korea_book_info", config: "default", split: "train" };
+const PAGES = "https://openlibrary.org/api/books";
+const CREDIT = "국립중앙도서관 도서 정보(Hugging Face), 쪽수는 Open Library";
+const TIMEOUT_MS = 12000;
+/** 쪽수는 없어도 책을 담을 수 있으니 오래 기다리지 않는다. */
+const PAGES_TIMEOUT_MS = 3000;
+const SIZE = 30;
+
+type Row = Partial<Record<"isbn13" | "vol" | "title" | "author" | "publisher", string | null>>;
+
+const squash = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
+/** 글자와 숫자만 남기고 나머지는 "아무 한 글자"로 바꾼다. 조회문의 따옴표를 닫을 수도 없다. */
+const safe = (text: string) => text.replace(/[^\p{L}\p{N} ]/gu, "_");
+
+/** "소년이 온다 :한강 장편소설"은 "소년이 온다", "해리포터 :혼혈 왕자"는 "해리포터: 혼혈 왕자". */
+export function readTitle(raw: string, vol = ""): string {
+  const [main, sub = ""] = raw.split(/\s*=/)[0].split(/\s*:\s*([^]*)/);
+  const extra = sub.trim();
+  const wordy = extra.length > 12 || /(소설|소설집|시집|에세이|산문집?|동화)$/.test(extra);
+  const title = (extra && !wordy ? `${main.trim()}: ${extra}` : main.trim()).replace(/\s+/g, " ");
+  return vol && !title.includes(vol) ? `${title} ${vol}` : title;
+}
+
+/** "한강 (지은이), 아무개 (옮긴이)", "지은이: 한강,옮긴이: 아무개"도 지은이만 남긴다. */
+const readWriter = (raw: string) => readAuthor(raw.split(/\s*\((?:지은이|글|저자?|원작|엮은이)[^)]*\)|,\s*옮긴이\s*:/)[0]);
+
+export function readRow(row: Row): CatalogBook | null {
+  // 번호가 "9.788998244866e+12"처럼 온 것도 있다
+  const isbn = toIsbn13(/e\+/.test(row.isbn13 ?? "") ? String(Number(row.isbn13)) : (row.isbn13 ?? ""));
+  const title = readTitle(row.title ?? "", row.vol?.trim());
+  // 978·979로 시작하지 않는 음반과 영상도 섞여 있다
+  if (!isbn || !title) return null;
+  return { isbn, title, author: readWriter(row.author ?? ""), publisher: row.publisher?.trim() || null, pages: null, color: null, year: null, thumbnail: null };
+}
+
+/** 한 번에 100줄까지 온다. 같은 책이 여러 줄이라 이름난 책은 100줄을 넘기도 해서, max까지 이어 받는다. */
+async function rows(where: string, max = 100, offset = 0): Promise<CatalogBook[]> {
+  const params = new URLSearchParams({ ...DATASET, where, length: "100", offset: String(offset) });
+  const res = await fetch(`${ROWS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`책 정보 응답 ${res.status}`);
+  const { rows: list, num_rows_total: total = 0 } = (await res.json()) as { rows: { row: Row }[]; num_rows_total?: number };
+  const books = list.flatMap(({ row }) => readRow(row) ?? []);
+  if (offset) return books;
+  const later = [100, 200].filter((at) => at < Math.min(total, max));
+  // 뒤쪽을 못 받아도 앞쪽은 보여 준다
+  const rest = await Promise.all(later.map((at) => rows(where, max, at).catch(() => [])));
+  return [...books, ...rest.flat()];
+}
+
+type OpenBook = { title?: string; authors?: { name: string }[]; publishers?: { name: string }[]; number_of_pages?: number };
+
+/** 못 받으면 빈 값으로 넘어간다. */
+async function openLibrary(isbns: string[]): Promise<Record<string, OpenBook>> {
+  if (!isbns.length) return {};
+  try {
+    const params = new URLSearchParams({ bibkeys: isbns.map((i) => `ISBN:${i}`).join(","), format: "json", jscmd: "data" });
+    const res = await fetch(`${PAGES}?${params}`, { signal: AbortSignal.timeout(PAGES_TIMEOUT_MS) });
+    return res.ok ? await res.json() : {};
+  } catch {
+    return {};
+  }
+}
+
+const pagesOf = (book?: OpenBook) => (book?.number_of_pages && book.number_of_pages > 0 ? book.number_of_pages : null);
+
+/**
+ * 제목이나 저자가 똑같은 책, 그 말로 시작하는 제목, 저자에 든 책, 나머지 순서. "한강"처럼 제목이자 이름이면 더 많은 쪽이 먼저다.
+ * 같으면 여러 번 등록된 책이 먼저다.
+ */
+export function rank(books: CatalogBook[], query: string): CatalogBook[] {
+  const q = squash(query);
+  const copies = new Map<string | null, number>();
+  for (const b of books) copies.set(b.isbn, (copies.get(b.isbn) ?? 0) + 1);
+  const list = distinct(books).map((book) => ({ book, title: squash(book.title), author: squash(book.author) }));
+  const byAuthor = list.filter((b) => b.author === q).length > list.filter((b) => b.title === q).length;
+  const score = ({ title, author }: (typeof list)[number]) => {
+    if (title === q) return byAuthor ? 1 : 0;
+    if (author === q) return byAuthor ? 0 : 1;
+    if (title.startsWith(q)) return 2;
+    return author.includes(q) ? 3 : 4;
+  };
+  return list
+    .map((b) => ({ book: b.book, score: score(b), copies: copies.get(b.book.isbn)! }))
+    .sort((a, b) => a.score - b.score || b.copies - a.copies)
+    .map(({ book }) => book);
+}
+
+/** 쪽수를 채우고, 제목이 같은 책끼리는 쪽수를 아는 판을 앞에 둔다. */
+async function withPages(books: CatalogBook[]): Promise<CatalogBook[]> {
+  const isbns = books.map((b) => b.isbn!);
+  const extra = Object.assign({}, ...(await Promise.all([openLibrary(isbns.slice(0, 100)), openLibrary(isbns.slice(100, 200))])));
+  const filled = books.map((b) => ({ ...b, pages: pagesOf(extra[`ISBN:${b.isbn}`]) }));
+  const groups = new Map<string, CatalogBook[]>();
+  for (const book of filled) {
+    const key = `${squash(book.title)}|${squash(book.author)}`;
+    groups.set(key, [...(groups.get(key) ?? []), book]);
+  }
+  return [...groups.values()].flatMap((same) => [...same.filter((b) => b.pages), ...same.filter((b) => !b.pages)]);
+}
+
+async function collect(query: string): Promise<CatalogBook[]> {
+  const q = safe(query).trim().replace(/\s+/g, " ");
+  if (!squash(q)) return [];
+  const words = q.split(" ").map((w) => `("title" LIKE '%${w}%' OR "author" LIKE '%${w}%')`);
+  // 한 번에 100권까지만 와서, 꼭 맞는 책이 흔한 말에 묻히지 않게 따로 묻는다
+  const found = await Promise.all([
+    rows(`"title"='${q}' OR "title" LIKE '${q} %' OR "title" LIKE '${q}:%'`, 300),
+    rows(`"author"='${q}' OR "author" LIKE '${q} %' OR "author" LIKE '%: ${q}' OR "author" LIKE '%: ${q} %'`, 300),
+    rows(words.join(" AND ")),
+  ]);
+  if (found.some((list) => list.length)) return rank(found.flat(), query);
+  // "소년이온다"처럼 띄어쓰기가 다르면 글자 사이를 벌려 다시 찾고, 붙여 읽어 같은 것만 남긴다
+  const letters = [...squash(query)];
+  if (letters.length < 3) return [];
+  const loose = await rows(`"title" LIKE '%${letters.join("%")}%'`);
+  return rank(loose.filter((b) => squash(b.title).includes(letters.join(""))), query);
+}
+
+export function openSource(): BookSource {
+  // "결과 더 보기"는 이미 받은 목록에서 이어 보여 준다
+  let last: { query: string; books: Promise<CatalogBook[]> } | null = null;
+  return {
+    sample: false,
+    async search(query, page) {
+      if (last?.query !== query) last = { query, books: collect(query).then(withPages) };
+      const mine = last;
+      const all = await mine.books.catch((error) => {
+        // 실패한 답을 붙들고 있으면 "다시 찾기"가 소용없다
+        if (last === mine) last = null;
+        throw error;
+      });
+      return { books: all.slice((page - 1) * SIZE, page * SIZE), more: all.length > page * SIZE, credit: CREDIT };
+    },
+    async find(isbn) {
+      const [found, extra] = await Promise.allSettled([
+        rows(`"isbn13"='${isbn}' OR "isbn13"='${Number(isbn).toExponential()}'`),
+        openLibrary([isbn]),
+      ]);
+      const more = extra.status === "fulfilled" ? extra.value[`ISBN:${isbn}`] : undefined;
+      if (found.status === "fulfilled" && found.value[0]) return { ...found.value[0], pages: pagesOf(more) };
+      // 새 책은 Open Library에만 있기도 하다. 한국 책 제목이 로마자로만 있으면 쓰지 않는다
+      const korean = /^(97911|97889)/.test(isbn);
+      if (more?.title && (!korean || /[가-힣]/.test(more.title))) {
+        return {
+          isbn, title: more.title, author: more.authors?.[0]?.name ?? "", publisher: more.publishers?.[0]?.name ?? null,
+          pages: pagesOf(more), color: null, year: null, thumbnail: null,
+        };
+      }
+      if (found.status === "rejected") throw found.reason;
+      return null;
+    },
+  };
+}

@@ -12,12 +12,12 @@
 - **앱처럼 쓰기**: `public/`의 매니페스트와 아이콘으로 홈 화면에 추가된다. 배포본만 `public/sw.js`를 등록해 인터넷 없이도 열린다(화면은 늘 새것이 먼저). 아이폰은 홈 화면 앱과 사파리의 저장소가 달라 책장을 백업 파일로 옮겨야 한다. 사파리는 오래 열지 않은 사이트의 저장 내용을 지울 수 있어 책장 아래에 이 방법을 안내한다(실제 아이폰에서는 확인하지 못했다)
 - **처음 화면**: 예시 책만 있으면 "내 책으로 시작"이 보이고, 누르면 예시를 빼고 담기를 연다(되돌릴 수 있다). 찾기 줄은 6권부터, 칸 바로 가기는 4칸부터 보인다
 - **구조**: 책장 변경은 `src/lib/shelf.ts`, 책 생김새는 `src/lib/look.ts`(제목·저자·쪽수·대표 색으로 늘 같은 모습), 화면은 `src/components/`
-- **책 정보**: `/api/books?q=&page=`가 제목·저자·ISBN을 모두 받는다. 출처는 `src/lib/catalog/lookup.ts`가 고른다. 키가 없으면 국립중앙도서관 국가서지 LOD(무료, 공공누리 1유형·CC0, 쪽수 있음)에서 찾는데, 검색은 제목이나 저자가 정확히 같아야 한다. 카카오나 국립중앙도서관 API 키가 있으면 검색은 그쪽을 먼저 쓰고, 바코드는 늘 LOD가 먼저다. `BOOK_SOURCE=sample`이면 예시 자료만 쓴다. 표지 주소·출판사·연도는 검색 결과에서만 보여 주고 저장하지 않는다
-- **책 정보 켜기**: LOD는 다른 사이트의 화면에서 바로 부를 수 없어(CORS) 서버가 필요하다. ① 이 저장소를 Vercel에 연결해 배포한다(키 없이 된다) ② GitHub 저장소 변수 `BOOK_API_URL`에 그 서버 주소를 넣고 Pages를 다시 배포하면 지금 주소에서도 실제 책이 찾아진다. 책장은 옮기지 않아도 된다 ③ 제목 일부로도 찾으려면 서버에 `KAKAO_REST_API_KEY`나 `NL_API_KEY`를 넣는다. `npm run books:check`가 출처마다 실제로 되는지 본다. LOD의 조회문은 2026-12-25에 실제 서버에서 확인했고(대개 1초 안), 배포한 서버에서 부르는 것과 두 키의 연결은 아직 확인하지 못했다
+- **책 정보(배포한 주소)**: 호호가 GitHub Pages만 쓰기로 했다(2026-12-25). 서버 없이 화면에서 바로 부르는 공개 자료를 쓴다(`src/lib/catalog/open-source.ts`). 책은 Hugging Face가 조회해 주는 국립중앙도서관 도서 정보(약 792만 건, 공공누리 1유형)에서 제목·저자 일부와 번호로 찾고, 쪽수는 Open Library에 있으면 채운다. 2022년 무렵 이후 책은 거의 없어 직접 적어야 한다. 표지 주소·출판사·연도는 저장하지 않는다
+- **책 정보(서버로 띄울 때)**: `/api/books?q=&page=`가 국립중앙도서관 LOD(정확히 같은 제목·저자, 쪽수 있음)에서 찾고, `KAKAO_REST_API_KEY`나 `NL_API_KEY`가 있으면 함께 쓴다(`lookup.ts`). 키 연결은 실제 응답으로 확인하지 못했다. `BOOK_SOURCE=sample`이면 예시 자료만 쓴다. 저장소 변수 `BOOK_API_URL`을 넣으면 Pages도 그 서버에 묻는다. 지금은 쓰지 않는다
 - **담기와 상태**: 규칙은 `src/lib/collect.ts`(같은 책은 두 번 꽂지 않고, 찜한 책을 소장으로 담으면 소장으로 바뀐다), 연속 스캔은 `src/lib/scan.ts`(두 번 같게 읽혀야 담는다)와 `src/lib/barcode-reader.ts`(ZBar). 카메라는 https나 localhost에서만 켜진다
 - **미리보기**: `npm run preview:html`이 화면을 `preview/index.html` 하나로 묶는다
 - **리드미 그림**: `npm run readme:images`가 예시 책과 실제 화면으로 `docs/readme/`를 다시 만든다. 화면 모습이 바뀌면 돌린다(Playwright 필요, `scripts/readme/build.mjs` 첫머리 참고)
-- **배포**: https://oyueo-mm.github.io/online-bookshelf/ (GitHub Pages, 무료). `main`에 올리면 `.github/workflows/pages.yml`이 `npm run build:site`로 만들어 올린다. 서버가 없어 `BOOK_API_URL`을 넣기 전까지 책 검색은 예시 자료뿐이다. 주소가 바뀌면 브라우저에 저장된 책장과 사진은 따라가지 않으니 옮기기 전에 백업 파일을 내려받고 새 주소에서 불러온다
-- **없는 것**: 공유, 계정과 DB, Vercel 연결(GitHub 앱 연결 승인 필요)
-- **다음**: 휴대폰 카메라로 실제 책 스캔 확인, Vercel 연결로 실제 책 검색 켜기, 그다음 공유
+- **배포**: https://oyueo-mm.github.io/online-bookshelf/ (GitHub Pages, 무료). `main`에 올리면 `.github/workflows/pages.yml`이 `npm run build:site`로 만들어 올린다. 주소가 바뀌면 브라우저에 저장된 책장과 사진은 따라가지 않으니 옮기기 전에 백업 파일을 내려받고 새 주소에서 불러온다
+- **없는 것**: 공유, 계정과 DB
+- **다음**: 휴대폰 카메라로 실제 책 스캔 확인, 2022년 이후 책 채우기, 그다음 공유
 - **정하지 않은 것**: 서비스 이름. 도서관 표지 자동 저장은 이용 허락을 확인하기 전까지 넣지 않는다
