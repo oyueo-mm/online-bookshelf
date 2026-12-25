@@ -10,9 +10,10 @@ import { BookPhotos } from "./book-photos";
 import { BookStand } from "./book-stand";
 import { StatusChoice } from "./status-choice";
 
-type Props = { shelf: Shelf; bookId: string; onOpen: (bookId: string) => void; onClose: () => void; onRemove: () => void };
+/** within은 찾는 중에 보이는 책. 앞뒤로 넘길 때 그 안에서만 움직인다 */
+type Props = { shelf: Shelf; bookId: string; within: ReadonlySet<string> | null; onOpen: (bookId: string) => void; onClose: () => void; onRemove: () => void };
 
-export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) {
+export function BookDialog({ shelf, bookId, within, onOpen, onClose, onRemove }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -25,7 +26,7 @@ export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) 
   const section = shelf.sections.find((s) => s.bookIds.includes(bookId));
   if (!book || !section) return null;
   const at = section.bookIds.indexOf(bookId);
-  const all = shelf.sections.flatMap((s) => s.bookIds);
+  const all = shelf.sections.flatMap((s) => s.bookIds).filter((id) => !within?.has(bookId) || within.has(id));
   const near = (by: -1 | 1) => all[all.indexOf(bookId) + by];
   // 휴대폰에서는 책을 옆으로 밀어 넘기고 아래로 내려 닫는다
   const swipe = {
@@ -54,6 +55,13 @@ export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) 
       aria-labelledby="book-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      onKeyDown={(e) => {
+        const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        // 글을 적거나 고르는 중에는 방향키를 뺏지 않는다
+        if (!by || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest("input, textarea, select")) return;
+        const next = near(by);
+        if (next) onOpen(next);
+      }}
     >
       <div className="book-panel">
         <button type="button" className="close" aria-label="닫기" autoFocus onClick={() => ref.current?.close()}>
@@ -108,6 +116,27 @@ export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) 
               changeShelf((s) => updateBook(s, bookId, { note }));
             }}
           />
+          <div className="place">
+            <label htmlFor="book-section">꽂힌 칸</label>
+            <select id="book-section" value={section.id} onChange={(e) => moveTo(e.target.value, Number.MAX_SAFE_INTEGER)}>
+              {shelf.sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" aria-label="칸에서 왼쪽으로 옮기기" disabled={at === 0} onClick={() => moveTo(section.id, at - 1)}>
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="칸에서 오른쪽으로 옮기기"
+              disabled={at === section.bookIds.length - 1}
+              onClick={() => moveTo(section.id, at + 1)}
+            >
+              →
+            </button>
+          </div>
           <label className="switch">
             <input
               id="book-face"
@@ -122,33 +151,6 @@ export function BookDialog({ shelf, bookId, onOpen, onClose, onRemove }: Props) 
             표지가 보이게 세우기
           </label>
           <BookPhotos bookId={bookId} />
-          <details className="book-edit">
-            <summary>자리 옮기기</summary>
-            <div className="place">
-              <label htmlFor="book-section">꽂힌 칸</label>
-              <select
-                id="book-section"
-                value={section.id}
-                onChange={(e) => moveTo(e.target.value, Number.MAX_SAFE_INTEGER)}
-              >
-                {shelf.sections.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <button type="button" disabled={at === 0} onClick={() => moveTo(section.id, at - 1)}>
-                왼쪽으로
-              </button>
-              <button
-                type="button"
-                disabled={at === section.bookIds.length - 1}
-                onClick={() => moveTo(section.id, at + 1)}
-              >
-                오른쪽으로
-              </button>
-            </div>
-          </details>
           <BookEdit book={book} />
           <button type="button" className="quiet" onClick={onRemove}>
             책장에서 빼기

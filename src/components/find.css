@@ -13,11 +13,48 @@
 .find-count { padding: 6px 6px 0; color: var(--soft); font-size: 14px; }
 .find-count:empty { display: none; }
 
-/* 맞지 않는 책은 제자리에서 흐려진다 */
-.row > [data-book] .book { transition: transform 0.16s ease-out, opacity 0.2s, filter 0.2s; }
-.bookcase[data-finding] .row > [data-book]:not([data-found]) .book { opacity: 0.16; filter: saturate(0.3); }
-.bookcase[data-finding] .row > [data-book]:not([data-found])::after { opacity: 0.2; }
-.bookcase[data-finding] .prop { opacity: 0.25; }
+.find-bar:not([data-searching]) .find-text, .find-bar[data-searching] .find-views { display: none; }
+.none-found { display: grid; place-content: center; justify-items: center; min-height: 220px; background: var(--inside); }
+.head-add, .icon-chip span, .by-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .by-touch { display: none; }
+  .by-mouse { display: inline; }
+}
+/* 컴퓨터에서는 도구를 두 줄 안에 모두 펼쳐 책장이 더 위에서 시작한다 */
+@media (min-width: 900px) {
+  .room .head-add { display: block; padding: 0 22px; border-radius: 22px; }
+  .dock .add-books-open { display: none; }
+  .room .head-tools .icon-chip { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 14px; }
+  .icon-chip span { display: inline; }
+  .find-bar { display: flex; align-items: center; gap: 12px; }
+  .head-tools { align-items: center; }
+  .room .head-tools button { white-space: nowrap; }
+  .room .find-bar .find-text, .room .find-bar .find-views { display: flex; }
+  .find-text { order: 2; flex: 0 1 280px; margin-left: auto; }
+  .find-text .chip, .find-open { display: none !important; }
+  .find-views { margin: 0; padding-inline: 4px; }
+  .find-count { order: 1; margin-left: auto; padding: 0; white-space: nowrap; }
+  .find-bar:has(.find-count:not(:empty)) .find-text { margin-left: 0; }
+}
+
+/* 책 위에 마우스를 올리면 좁은 책등 대신 읽을 이름표 */
+.book-tip {
+  position: fixed;
+  z-index: 6;
+  max-width: 300px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #202126;
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  word-break: keep-all;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+.book-tip strong { display: block; font-size: 15px; }
 
 .tidy { position: relative; display: flex; align-items: center; }
 .tidy select { width: 56px; min-height: 44px; padding: 0 20px 0 4px; appearance: none; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
