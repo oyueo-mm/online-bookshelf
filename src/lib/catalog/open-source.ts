@@ -90,25 +90,31 @@ function gather(query: string, asks: Ask[], { signal, onPart }: SearchOptions): 
     const found: CatalogBook[][] = [];
     let answered = false;
     let late = false;
+    let done = false;
     let failure: unknown;
     let soon: ReturnType<typeof setTimeout> | undefined;
     // 답이 올 때마다 그때까지 모은 책을 보여 준다
     const show = () => {
-      if (!onPart || soon || !found.some((list) => list.length)) return;
+      if (!onPart || soon || done || !found.some((list) => list.length)) return;
       soon = setTimeout(() => {
         soon = undefined;
         if (!signal?.aborted) onPart(found.flat());
       }, SETTLE_MS);
     };
     // Open Library에는 한국 책이 적으므로, 그 답만으로는 끝내지 않는다
-    const finish = () => asks.some(({ where }, i) => where && found[i]?.length) && resolve({ books: found.flat(), missed: false });
+    const finish = () => {
+      if (!asks.some(({ where }, i) => where && found[i]?.length)) return;
+      done = true;
+      clearTimeout(soon);
+      resolve({ books: found.flat(), missed: false });
+    };
     const take = async (slot: number, where: string | undefined, keep: (b: CatalogBook) => boolean, offset = 0) => {
       try {
         const { books, total } = where ? await rows(where, offset, signal) : await openSearch(query, signal);
         if (where) answered = true;
         found[slot] = [...(found[slot] ?? []), ...books.filter(keep)];
         if (late) finish();
-        else show();
+        show();
         return total;
       } catch (error) {
         if (where) failure = error;
