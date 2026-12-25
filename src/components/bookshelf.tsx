@@ -280,18 +280,18 @@ export function Bookshelf() {
         <FindBar shelf={saved} view={view} query={query} found={found?.size ?? null} onView={setView} onQuery={setQuery} />
       )}
 
-      {onlySamples && !picked && (
+      {samples.length > 0 && !picked && (
         <div className="welcome">
-          <p>둘러보기용 예시 책이에요.</p>
+          <p>{onlySamples ? "둘러보기용 예시 책이에요." : `예시 책 ${samples.length}권이 섞여 있어요.`}</p>
           <button
             type="button"
-            className="primary"
+            className={onlySamples ? "primary" : "secondary"}
             onClick={() => {
               clearSamples();
-              openAdd();
+              if (onlySamples) openAdd();
             }}
           >
-            내 책으로 시작
+            {onlySamples ? "내 책으로 시작" : "예시 책 빼기"}
           </button>
         </div>
       )}
@@ -403,15 +403,6 @@ export function Bookshelf() {
           <span className="by-mouse">책을 끌면 자리를 옮길 수 있어요.</span>
           {samples.length > 0 && " 처음부터 꽂혀 있던 책은 예시이고 쪽수, 한마디, 상태는 임의로 넣었어요."}
         </p>
-        {samples.length > 0 && !onlySamples && !picked && (
-          <button
-            type="button"
-            className="quiet"
-            onClick={clearSamples}
-          >
-            예시 책 모두 빼기
-          </button>
-        )}
         {!picked && (
           <button type="button" className="quiet" onClick={openBackup}>
             책장 백업
